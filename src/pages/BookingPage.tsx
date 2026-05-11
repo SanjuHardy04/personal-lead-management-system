@@ -282,9 +282,9 @@ export const BookingPage: React.FC = () => {
       });
 
       // ── Create Google Meet link for online meetings ───────────────────────
-      let finalMeetLink = meetLink || import.meta.env.VITE_GOOGLE_MEET_LINK || owner.googleMeetLink || '';
+      let finalMeetLink = '';
       
-      if (meetingType === 'Online' && !finalMeetLink) {
+      if (meetingType === 'Online') {
         try {
           console.log('Creating Google Meet...');
           const meetResponse = await fetch('/api/meetings/create', {
@@ -311,6 +311,11 @@ export const BookingPage: React.FC = () => {
         } catch (meetErr) {
           console.error('Failed to create Google Meet:', meetErr);
         }
+      }
+
+      // Fallback to global meet link if API failed
+      if (!finalMeetLink && meetingType === 'Online') {
+        finalMeetLink = meetLink || import.meta.env.VITE_GOOGLE_MEET_LINK || owner.googleMeetLink || '';
       }
 
       // ── Telegram notification (non-blocking) ──────────────────────────────
