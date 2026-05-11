@@ -1,0 +1,54 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user authentication and access control information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique ID of the user." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "displayName": { "type": "string", "description": "The user's display name." },
+        "photoURL": { "type": "string", "format": "uri", "description": "The user's profile picture URL." },
+        "role": { "type": "string", "enum": ["admin", "user"], "description": "The user's access level." },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"], "description": "The user's approval status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the user first signed in." }
+      },
+      "required": ["uid", "email", "role", "status"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "A potential customer or clinic.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "clinicName": { "type": "string" },
+        "doctorName": { "type": "string" },
+        "phone": { "type": "string" },
+        "city": { "type": "string" },
+        "status": { "type": "string" },
+        "dealValue": { "type": "number" },
+        "projectType": { "type": "string" },
+        "source": { "type": "string" },
+        "notes": { "type": "string" },
+        "scopeConfirmed": { "type": "string" },
+        "dateAdded": { "type": "string", "format": "date-time" },
+        "lastContact": { "type": "string", "format": "date-time" },
+        "revenue": { "type": "number" },
+        "paymentStatus": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "isArchived": { "type": "boolean" }
+      },
+      "required": ["clinicName", "doctorName", "phone", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile and access control."
+    },
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "All CRM leads."
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "crons": [
+    {
+      "path": "/api/cron/daily-briefing",
+      "schedule": "30 3 * * *"
+    }
+  ],
+  "rewrites": [
+    { "source": "/api/meetings/create", "destination": "/api/meetings/create" },
+    { "source": "/api/notify/telegram", "destination": "/api/notify/telegram" },
+    { "source": "/api/cron/daily-briefing", "destination": "/api/cron/daily-briefing" },
+    { "source": "/api/cron/meeting-reminders", "destination": "/api/cron/meeting-reminders" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    }
+  ]
+}
