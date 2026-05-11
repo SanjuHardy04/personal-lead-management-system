@@ -34,10 +34,10 @@ export const Drawer: React.FC<DrawerProps> = ({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className={`fixed right-0 top-0 z-50 h-full w-full border-l border-border-subtle bg-bg-card shadow-2xl ${maxWidth}`}
+            className={`fixed right-0 top-0 z-50 h-auto max-h-[90vh] w-full border-l border-border-subtle bg-bg-card shadow-2xl overflow-hidden ${maxWidth}`}
           >
-            <div className="flex h-full flex-col">
-              <div className="flex items-center justify-between border-b border-border-subtle p-4">
+            <div className="flex flex-col max-h-[90vh]">
+              <div className="flex items-center justify-between border-b border-border-subtle p-4 shrink-0">
                 <h3 className="text-lg font-semibold text-text-primary">{title}</h3>
                 <button
                   onClick={onClose}
