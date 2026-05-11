@@ -286,6 +286,7 @@ export const BookingPage: React.FC = () => {
       
       if (meetingType === 'Online' && !finalMeetLink) {
         try {
+          console.log('Creating Google Meet...');
           const meetResponse = await fetch('/api/meetings/create', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -297,9 +298,15 @@ export const BookingPage: React.FC = () => {
               guestEmail: email,
             }),
           });
+          console.log('Meet API response status:', meetResponse.status);
           if (meetResponse.ok) {
             const meetData = await meetResponse.json();
+            console.log('Meet data:', meetData);
             finalMeetLink = meetData.hangoutLink || meetData.htmlLink || '';
+            console.log('Final meet link:', finalMeetLink);
+          } else {
+            const errorText = await meetResponse.text();
+            console.error('Meet API error:', errorText);
           }
         } catch (meetErr) {
           console.error('Failed to create Google Meet:', meetErr);

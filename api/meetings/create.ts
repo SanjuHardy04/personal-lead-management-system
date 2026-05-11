@@ -65,6 +65,9 @@ export default async function handler(req: any, res: any) {
 
   const { title, description, startTime, endTime, guestEmail } = req.body;
 
+  console.log('Google Calendar - Client Email:', process.env.GOOGLE_CLIENT_EMAIL ? 'SET' : 'MISSING');
+  console.log('Google Calendar - Private Key:', process.env.GOOGLE_PRIVATE_KEY ? 'SET' : 'MISSING');
+
   try {
     const meeting = await createGoogleMeeting({
       title,
@@ -73,9 +76,10 @@ export default async function handler(req: any, res: any) {
       endTime,
       guestEmail
     });
+    console.log('Meeting created successfully:', meeting);
     res.status(200).json(meeting);
   } catch (error: any) {
-    console.error("Meeting creation error:", error);
+    console.error("Meeting creation error:", error.message);
     res.status(500).json({ error: error.message || "Failed to create Google Meeting" });
   }
 }
