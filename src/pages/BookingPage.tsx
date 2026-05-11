@@ -281,41 +281,10 @@ export const BookingPage: React.FC = () => {
         });
       });
 
-      // ── Create Google Meet link for online meetings ───────────────────────
+      // ── Use permanent meeting link for online meetings ────────────────────
       let finalMeetLink = '';
-      
       if (meetingType === 'Online') {
-        try {
-          console.log('Creating Google Meet...');
-          const meetResponse = await fetch('/api/meetings/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              title: `Meeting with ${name}`,
-              description: `Client: ${name}\nEmail: ${email}\nPhone: +91${phone}\n\nNotes: ${description || 'N/A'}`,
-              startTime: startTime.toISOString(),
-              endTime: endTime.toISOString(),
-              guestEmail: email,
-            }),
-          });
-          console.log('Meet API response status:', meetResponse.status);
-          if (meetResponse.ok) {
-            const meetData = await meetResponse.json();
-            console.log('Meet data:', meetData);
-            finalMeetLink = meetData.hangoutLink || meetData.htmlLink || '';
-            console.log('Final meet link:', finalMeetLink);
-          } else {
-            const errorText = await meetResponse.text();
-            console.error('Meet API error:', errorText);
-          }
-        } catch (meetErr) {
-          console.error('Failed to create Google Meet:', meetErr);
-        }
-      }
-
-      // Fallback to global meet link if API failed
-      if (!finalMeetLink && meetingType === 'Online') {
-        finalMeetLink = meetLink || import.meta.env.VITE_GOOGLE_MEET_LINK || owner.googleMeetLink || '';
+        finalMeetLink = import.meta.env.VITE_GOOGLE_MEET_LINK || 'https://meet.google.com/grr-hyua-odp';
       }
 
       // ── Telegram notification (non-blocking) ──────────────────────────────
