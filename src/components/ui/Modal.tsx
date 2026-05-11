@@ -55,8 +55,10 @@ export const Modal: React.FC<ModalProps> = ({
                   <X size={20} />
                 </button>
               </div>
-              <div className="p-6 max-h-[80vh] overflow-y-auto">
-                {children}
+              <div className="p-6 max-h-[90vh] overflow-y-auto flex flex-col">
+                <div className="flex-1">
+                  {children}
+                </div>
               </div>
             </motion.div>
           </div>

@@ -146,7 +146,7 @@ export const LeadDetailDrawer: React.FC = () => {
 
         <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
-        <div className="min-h-[400px]">
+        <div className="min-h-0">
           {activeTab === 'overview' && (
             <div className="space-y-6">
               {/* Feature G: AI Strategy */}
