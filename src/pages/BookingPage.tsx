@@ -281,10 +281,34 @@ export const BookingPage: React.FC = () => {
         });
       });
 
+      // ── Create Google Meet link for online meetings ───────────────────────
+      let finalMeetLink = meetLink || import.meta.env.VITE_GOOGLE_MEET_LINK || owner.googleMeetLink || '';
+      
+      if (meetingType === 'Online' && !finalMeetLink) {
+        try {
+          const meetResponse = await fetch('/api/meetings/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: `Meeting with ${name}`,
+              description: `Client: ${name}\nEmail: ${email}\nPhone: +91${phone}\n\nNotes: ${description || 'N/A'}`,
+              startTime: startTime.toISOString(),
+              endTime: endTime.toISOString(),
+              guestEmail: email,
+            }),
+          });
+          if (meetResponse.ok) {
+            const meetData = await meetResponse.json();
+            finalMeetLink = meetData.hangoutLink || meetData.htmlLink || '';
+          }
+        } catch (meetErr) {
+          console.error('Failed to create Google Meet:', meetErr);
+        }
+      }
+
       // ── Telegram notification (non-blocking) ──────────────────────────────
       try {
         const dateStr = format(startTime, 'dd MMM yyyy, hh:mm a');
-        const finalMeetLink = meetLink || import.meta.env.VITE_GOOGLE_MEET_LINK || owner.googleMeetLink || '';
         const clientMeetingMsg =
           `Hi ${name},\n\n` +
           `Your meeting is confirmed.\n\n` +
