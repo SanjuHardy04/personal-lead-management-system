@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg-app: #0f1117;
+  --color-bg-card: #1a1d27;
+  --color-bg-surface: #21253a;
+  --color-bg-hover: #2a2f47;
+  --color-text-primary: #f1f5f9;
+  --color-text-muted: #64748b;
+  --color-text-dim: #94a3b8;
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-accent: #3b82f6;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-info: #06b6d4;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-bg-app text-text-primary font-sans antialiased;
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-border-subtle rounded-full hover:bg-text-dim transition-colors;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-text-muted;
+  }
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-text-dim) transparent;
+  scrollbar-gutter: stable;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  @apply bg-text-dim/30 rounded-full;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  @apply bg-text-dim/50;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+  @apply bg-white/10;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  @apply bg-white/20;
+}
+
+.dark {
+  --color-bg-app: #0f1117;
+  --color-bg-card: #1a1d27;
+  --color-bg-surface: #21253a;
+  --color-bg-hover: #2a2f47;
+  --color-text-primary: #f1f5f9;
+}
+
+.light {
+  --color-bg-app: #f8fafc;
+  --color-bg-card: #ffffff;
+  --color-bg-surface: #f1f5f9;
+  --color-text-primary: #0f172a;
+  --color-border-subtle: rgba(0, 0, 0, 0.08);
+}
+
+/* Kanban column height fix */
+.kanban-column {
+  height: calc(100vh - 180px);
+}
+
+/* Hardware Acceleration & Performance */
+.will-change-transform {
+  will-change: transform;
+  transform: translateZ(0); /* Force GPU acceleration */
+}
+
+.smooth-transition {
+  transition-property: all;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 300ms;
+}
+
+/* Indian Rupee Formatting Helper */
+.currency-inr::before {
+  content: "₹";
+  margin-right: 2px;
+}
