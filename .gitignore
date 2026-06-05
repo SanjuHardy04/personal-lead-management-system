@@ -1,5 +1,15 @@
 node_modules/
+<<<<<<< HEAD
 dist/
 .env
 *.local
 .DS_Store
+=======
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+>>>>>>> cf87769813f189ebdcdc930a887ca80a2d5e21e2

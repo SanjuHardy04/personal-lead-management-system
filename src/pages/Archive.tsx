@@ -11,7 +11,7 @@ import { Archive as ArchiveIcon, RefreshCw, Search } from 'lucide-react';
 import { useLeadsStore } from '../store/leadsStore';
 import toast from 'react-hot-toast';
 
-import { useMediaQuery } from '@/src/hooks/useMediaQuery';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 export const Archive: React.FC = () => {
   const { archivedLeads } = useLeads();
