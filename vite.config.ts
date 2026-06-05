@@ -1,9 +1,7 @@
-<<<<<<< HEAD
 import { defineConfig, type Plugin, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
-import { createServer as createHttpServer } from 'http';
 import fs from 'fs';
 
 // ── Dev API Middleware ─────────────────────────────────────────────────
@@ -16,7 +14,6 @@ function apiRoutesPlugin(): Plugin {
         server.middlewares.use(async (req, res, next) => {
           if (!req.url?.startsWith('/api/')) return next();
 
-          // Load .env if present
           if (!process.env.TELEGRAM_BOT_TOKEN) {
             try {
               const env = fs.readFileSync('.env', 'utf-8');
@@ -27,7 +24,6 @@ function apiRoutesPlugin(): Plugin {
             } catch {}
           }
 
-          // Map URL to file path: /api/notify/telegram → api/notify/telegram.ts
           const routeFile = req.url.replace(/^\//, '').replace(/\/$/, '');
           const filePath = path.resolve(process.cwd(), `${routeFile}.ts`);
 
@@ -42,7 +38,6 @@ function apiRoutesPlugin(): Plugin {
             const mod = await server.ssrLoadModule(filePath);
             const handler = mod.default;
 
-            // Collect request body
             const chunks: Buffer[] = [];
             req.on('data', (c: Buffer) => chunks.push(c));
             req.on('end', async () => {
@@ -85,34 +80,7 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
-=======
-import tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
-import path from 'path';
-import {defineConfig, loadEnv} from 'vite';
-
-export default defineConfig(({mode}) => {
-  const env = loadEnv(mode, '.', '');
-  return {
-    plugins: [react(), tailwindcss()],
-    base: '/',
-    define: {
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.VITE_GEMINI_API),
-      'import.meta.env.VITE_GEMINI_API': JSON.stringify(env.VITE_GEMINI_API),
-    },
-    resolve: {
-      alias: {
-        '@': path.resolve(__dirname, '.'),
-      },
-    },
-    server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
-    },
-    build: {
-      chunkSizeWarningLimit: 3000,
-    },
-  };
->>>>>>> cf87769813f189ebdcdc930a887ca80a2d5e21e2
+  build: {
+    chunkSizeWarningLimit: 3000,
+  },
 });
