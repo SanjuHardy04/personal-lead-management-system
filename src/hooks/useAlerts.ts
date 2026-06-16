@@ -120,7 +120,7 @@ export const useAlerts = () => {
           type: 'OUTREACH',
           severity: isHighPrioritySource ? 'CRITICAL' : 'WARNING',
           title: isHighPrioritySource ? 'URGENT: HIGH-VALUE LEAD' : 'NEW LEAD UNTOUCHED',
-          message: isHighPrioritySource 
+          message: isHighPrioritySource
             ? `A ${l.source} lead (${l.clinicName}) is waiting for initial contact. Referrals/Repeat clients should be contacted within 24 hours.`
             : `Lead ${l.clinicName} was added ${daysSinceContact} days ago but no outreach has been initiated yet.`,
           actionText: 'Start Outreach',
@@ -370,17 +370,32 @@ export const useAlerts = () => {
 
       const emojiFor = (alert: AppAlert) => {
         const severityEmoji = alert.severity === 'CRITICAL' ? '🚨' : alert.severity === 'WARNING' ? '⚠️' : 'ℹ️';
-        const typeEmoji = 
-          alert.type === 'PAYMENT' ? '💰' : 
-          alert.type === 'DEADLINE' ? '📅' : 
-          alert.type === 'AI_NUDGE' ? '🔥' : 
-          alert.type === 'CLOSING' ? '🤝' : 
-          alert.type === 'OUTREACH' ? '📣' : '🛡️';
+        const typeEmoji =
+          alert.type === 'PAYMENT' ? '💰' :
+            alert.type === 'DEADLINE' ? '📅' :
+              alert.type === 'AI_NUDGE' ? '🔥' :
+                alert.type === 'CLOSING' ? '🤝' :
+                  alert.type === 'OUTREACH' ? '📣' : '🛡️';
         return `${severityEmoji} ${typeEmoji}`;
       };
 
       const lines = newAlerts.map(a => `${emojiFor(a)} *${a.title}*\n${a.message}`);
-      const message = `📋 *CRM Alert Digest — ${newAlerts.length} updates*\n⏰ ${currentTime}\n\n${lines.join('\n\n─────\n\n')}`;
+      const header = `📋 *CRM Alert Digest — ${newAlerts.length} updates*\n⏰ ${currentTime}\n\n`;
+      const separator = '\n\n─────\n\n';
+      const maxLength = 4000; // Leave buffer below 4096 limit
+
+      let message = header;
+      let includedCount = 0;
+      for (const line of lines) {
+        const next = message + (includedCount > 0 ? separator : '') + line;
+        if (next.length > maxLength) break;
+        message = next;
+        includedCount++;
+      }
+
+      if (includedCount < newAlerts.length) {
+        message += `\n\n_...and ${newAlerts.length - includedCount} more alerts_`;
+      }
 
       fetch('/api/notify/telegram', {
         method: 'POST',
@@ -389,7 +404,7 @@ export const useAlerts = () => {
       }).catch((error) => {
         console.error('Failed to send telegram notification:', error);
       });
-      
+
       const updatedNotified = [...notifiedAlerts, ...newAlerts.map(a => a.id)];
       localStorage.setItem('notified_alerts', JSON.stringify(updatedNotified));
     }
@@ -404,9 +419,9 @@ export const useAlerts = () => {
       }));
   }, [alerts, readAlertIds, dismissedAlertIds]);
 
-  const unreadCount = useMemo(() => 
+  const unreadCount = useMemo(() =>
     filteredAlerts.filter(a => !a.isRead).length
-  , [filteredAlerts]);
+    , [filteredAlerts]);
 
   return { alerts: filteredAlerts, unreadCount };
 };
