@@ -22,6 +22,7 @@ export const LogCallModal = ({ open, onClose }: Props) => {
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [outcome, setOutcome] = useState<CallOutcome>('no_answer');
+  const [durationMin, setDurationMin] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -36,11 +37,13 @@ export const LogCallModal = ({ open, onClose }: Props) => {
         contactName: contactName.trim(),
         contactPhone: contactPhone.trim(),
         outcome,
+        duration: durationMin ? Math.round(Number(durationMin)) : undefined,
         notes: notes.trim() || undefined,
       });
       setContactName('');
       setContactPhone('');
       setOutcome('no_answer');
+      setDurationMin('');
       setNotes('');
       onClose();
     } catch (err) {
@@ -114,6 +117,17 @@ export const LogCallModal = ({ open, onClose }: Props) => {
                     </button>
                   ))}
                 </div>
+              </div>
+              <div>
+                <label className="block text-xs text-text-muted mb-1">Duration (minutes, optional)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={durationMin}
+                  onChange={(e) => setDurationMin(e.target.value)}
+                  className="w-full rounded-xl border border-border-subtle bg-bg-app px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                  placeholder="5"
+                />
               </div>
               <div>
                 <label className="block text-xs text-text-muted mb-1">Notes (optional)</label>

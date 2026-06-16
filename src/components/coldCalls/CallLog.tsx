@@ -38,6 +38,7 @@ export const CallLog = () => {
               <th className="text-left pb-3 font-medium">Contact</th>
               <th className="text-left pb-3 font-medium">Phone</th>
               <th className="text-left pb-3 font-medium">Outcome</th>
+              <th className="text-left pb-3 font-medium hidden md:table-cell">Duration</th>
               <th className="text-left pb-3 font-medium hidden md:table-cell">Notes</th>
               <th className="text-right pb-3 font-medium">Action</th>
             </tr>
@@ -45,7 +46,7 @@ export const CallLog = () => {
           <tbody>
             {calls.length === 0 && (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-text-muted">
+                <td colSpan={7} className="py-8 text-center text-text-muted">
                   No calls logged yet
                 </td>
               </tr>
@@ -65,6 +66,9 @@ export const CallLog = () => {
                       <Icon size={12} />
                       {cfg.label}
                     </span>
+                  </td>
+                  <td className="py-3 text-text-muted text-xs hidden md:table-cell whitespace-nowrap">
+                    {call.duration ? `${call.duration}m` : '-'}
                   </td>
                   <td className="py-3 text-text-muted text-xs hidden md:table-cell max-w-[200px] truncate">
                     {call.notes || '-'}

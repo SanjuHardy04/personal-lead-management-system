@@ -7,6 +7,7 @@ import { StatsCards } from '../components/coldCalls/StatsCards';
 import { CallLog } from '../components/coldCalls/CallLog';
 import { WeeklyChart } from '../components/coldCalls/WeeklyChart';
 import { TargetSettings } from '../components/coldCalls/TargetSettings';
+import { MasteryProgress } from '../components/coldCalls/MasteryProgress';
 import { LogCallModal } from '../components/coldCalls/LogCallModal';
 
 export const ColdCalls = () => {
@@ -43,6 +44,7 @@ export const ColdCalls = () => {
 
       <div className="space-y-6">
         <TodaysMission />
+        <MasteryProgress />
         <StatsCards />
         <WeeklyChart />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
