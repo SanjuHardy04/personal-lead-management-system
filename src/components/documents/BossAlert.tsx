@@ -48,6 +48,12 @@ const documentConfig: Record<DocumentType, {
     title: 'Generate Invoice (100%)',
     description: 'Create the full payment invoice',
     color: 'purple'
+  },
+  clientguide: {
+    icon: <FileText className="w-8 h-8" />,
+    title: 'Generate Client Guide',
+    description: 'Create the website control guide for this client',
+    color: 'teal'
   }
 };
 
@@ -56,7 +62,8 @@ const colorClasses: Record<string, { bg: string; text: string; border: string; i
   orange: { bg: 'bg-orange-50', text: 'text-orange-600', border: 'border-orange-200', icon: 'bg-orange-100' },
   green: { bg: 'bg-green-50', text: 'text-green-600', border: 'border-green-200', icon: 'bg-green-100' },
   blue: { bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200', icon: 'bg-blue-100' },
-  purple: { bg: 'bg-purple-50', text: 'text-purple-600', border: 'border-purple-200', icon: 'bg-purple-100' }
+  purple: { bg: 'bg-purple-50', text: 'text-purple-600', border: 'border-purple-200', icon: 'bg-purple-100' },
+  teal: { bg: 'bg-teal-50', text: 'text-teal-600', border: 'border-teal-200', icon: 'bg-teal-100' }
 };
 
 export const BossAlert = ({ isOpen, request, onConfirm, onSkip, onClose }: BossAlertProps) => {

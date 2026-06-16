@@ -231,7 +231,7 @@ export interface Meeting {
 
 // ─── Document System Types ────────────────────────────────────────────────────
 
-export type DocumentType = 'proposal' | 'contract' | 'handover' | 'invoice_50' | 'invoice_100';
+export type DocumentType = 'proposal' | 'contract' | 'handover' | 'invoice_50' | 'invoice_100' | 'clientguide';
 
 export type DocumentStatus = 'draft' | 'pending_review' | 'approved' | 'sent' | 'deleted';
 

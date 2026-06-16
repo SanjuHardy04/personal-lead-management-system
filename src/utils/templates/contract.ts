@@ -1,30 +1,65 @@
-// FILE: src/utils/templates/contract.ts
-// Contract Template - Static legal document with variable replacement
-
 import { jsPDF } from 'jspdf';
 import { Lead } from '../../types';
-import { formatCurrency } from '../calculations';
 import { useSettingsStore } from '../../store/settingsStore';
 
+const BOSS_PHONE = '7305479194';
+const BOSS_EMAIL = 'sanju.designer001@gmail.com';
+
+type ColorTuple = [number, number, number];
+
+interface ColorPalette {
+  primary: ColorTuple;
+  primaryDark: ColorTuple;
+  white: ColorTuple;
+  dark: ColorTuple;
+  mid: ColorTuple;
+  border: ColorTuple;
+  surface: ColorTuple;
+  green: ColorTuple;
+  light: ColorTuple;
+  orange: ColorTuple;
+}
+
+function getInitials(name: string): string {
+  return name
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 4);
+}
+
 export interface ContractTemplateData {
-  clientName: string;
-  clientDoctorName: string;
-  clientCity: string;
-  projectType: string;
+  agreementNumber: string;
+  date: string;
+  yourName: string;
+  yourPhone: string;
+  yourEmail: string;
+  yourAddress: string;
+  clientFullName: string;
+  clinicName: string;
+  clinicAddress: string;
+  city: string;
+  clientPhone: string;
+  clientEmail: string;
+  websitePrice: number;
   totalPrice: number;
   depositAmount: number;
   balanceAmount: number;
-  deadline: string;
-  yourName: string;
-  yourTitle: string;
-  yourContact: string;
-  yourAddress: string;
-  date: string;
   revisionRounds: number;
 }
 
+function formatDate(d: Date): string {
+  return d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
 export const fillContractTemplate = (lead: Lead): ContractTemplateData => {
-  let settings = { name: '', niche: '', googleMeetLink: '', revisionRoundsFree: 2 };
+  let settings = { name: '', niche: '', googleMeetLink: '', revisionRoundsFree: 2, upiId: '' };
   try {
     const owner = useSettingsStore.getState().owner;
     if (owner) {
@@ -34,379 +69,851 @@ export const fillContractTemplate = (lead: Lead): ContractTemplateData => {
     console.warn('Settings not loaded, using defaults for contract');
   }
   const now = new Date();
-  const totalPrice = lead.dealValue || 0;
+  const websitePrice = lead.dealValue || 20000;
+  const totalPrice = websitePrice;
   const depositAmount = Math.round(totalPrice * 0.5);
   const balanceAmount = totalPrice - depositAmount;
-  
-  const formatDate = (d: Date) => d.toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  });
-  
+  const clinicName = (lead.clinicName || 'Your Clinic').trim();
+  const doctorName = (lead.doctorName || '').trim();
+
   return {
-    clientName: lead.clinicName || 'Client',
-    clientDoctorName: lead.doctorName || '',
-    clientCity: lead.city || '',
-    projectType: lead.projectType || 'Website Development',
+    agreementNumber: `${getInitials(clinicName)}-001`,
+    date: formatDate(now),
+    yourName: settings.name || 'Sanju',
+    yourPhone: BOSS_PHONE,
+    yourEmail: BOSS_EMAIL,
+    yourAddress: 'Kanniyakumari, Tamil Nadu, India',
+    clientFullName: doctorName || 'Doctor',
+    clinicName: clinicName,
+    clinicAddress: '',
+    city: (lead.city || '').trim(),
+    clientPhone: (lead.phone || '').trim(),
+    clientEmail: '',
+    websitePrice,
     totalPrice,
     depositAmount,
     balanceAmount,
-    deadline: lead.deadline ? formatDate(new Date(lead.deadline)) : 'Within 2-3 weeks from project start',
-    yourName: settings.name || 'Your Name',
-    yourTitle: settings.niche || 'Web Strategist & Digital Partner',
-    yourContact: settings.googleMeetLink || 'Contact via email',
-    yourAddress: `${settings.name || 'Your Name'}, Tamil Nadu, India`,
-    date: formatDate(now),
-    revisionRounds: settings.revisionRoundsFree || 2
+    revisionRounds: settings.revisionRoundsFree || 2,
   };
 };
 
 export const generateContractText = (data: ContractTemplateData): string => {
+  const totalText = `Rs. ${data.totalPrice.toLocaleString('en-IN')}`;
+  const websiteText = `Rs. ${data.websitePrice.toLocaleString('en-IN')}`;
+  const depositText = `Rs. ${data.depositAmount.toLocaleString('en-IN')}`;
+  const balanceText = `Rs. ${data.balanceAmount.toLocaleString('en-IN')}`;
+
   return `
 SERVICE AGREEMENT CONTRACT
 
-Date: ${data.date}
+---
 
-================================================================================
+**Agreement Number:** ${data.agreementNumber}
+**Date:** ${data.date}
 
-THIS SERVICE AGREEMENT ("Agreement") is made on ${data.date} between:
+---
 
-SERVICE PROVIDER:
-${data.yourName}
-${data.yourTitle}
-Address: ${data.yourAddress}
-Contact: ${data.yourContact}
+## PARTIES
 
-AND
+### SERVICE PROVIDER (You)
 
-CLIENT:
-${data.clientDoctorName ? `Dr. ${data.clientDoctorName}` : data.clientName}
-Business: ${data.clientName}
-City: ${data.clientCity}
+| | |
+|---|---|
+| **Name** | ${data.yourName} |
+| **Freelancer** | ${data.yourName} |
+| **Address** | Kanniyakumari, Tamil Nadu, India |
+| **Phone** | ${data.yourPhone} |
+| **Email** | ${data.yourEmail} |
 
-================================================================================
+### CLIENT
 
-1. SCOPE OF WORK
+| | |
+|---|---|
+| **Name** | Dr. ${data.clientFullName} |
+| **Clinic Name** | ${data.clinicName} |
+| **Address** | ${data.clinicAddress}, ${data.city}, India |
+| **Phone** | ${data.clientPhone} |
+| **Email** | ${data.clientEmail} |
 
-1.1 The Service Provider agrees to provide ${data.projectType} services to the Client as described in the proposal shared separately.
+---
 
-1.2 The project includes custom design, development, and deployment as mutually agreed upon by both parties.
+## 1. WHAT YOU'RE BUILDING
 
-2. PAYMENT TERMS
+You will design and build a professional dental clinic website with:
 
-2.1 Total Project Cost: ${formatCurrency(data.totalPrice)}
+- **12 pages:** Home, About, Services, Service Detail, Team, Blog, Blog Post, Book Appointment, Testimonials, Privacy Policy, Terms & Conditions, 404 page
+- **Mobile-responsive** on iPhone, Android, iPad, and desktop (Chrome, Firefox, Safari, Edge)
+- **SEO optimization** with AI-powered discovery tags (titles, meta descriptions, sitemap, robots.txt, schema markup)
+- **Blog section** with 6 pre-written articles
+- **WhatsApp button** on all pages
+- **Before/After slider** for dental gallery
+- **Animations** and smooth page transitions
+- **SSL-ready setup**
+- **2 rounds of revisions** (free)
+- **30 days of free post-launch support**
+- Written instructions (PDF guide) on how to update the website
 
-2.2 Payment Schedule:
-   • 50% Deposit (Due Now): ${formatCurrency(data.depositAmount)}
-   • 50% Balance (Before Final Delivery): ${formatCurrency(data.balanceAmount)}
+### Scope Definition
 
-2.3 The deposit amount is non-refundable once work has commenced.
+**What's included:** The 12 pages listed above, 2 revision rounds, design approval, staging review
 
-2.4 Final payment must be received before the delivery of all project files and assets.
+**What costs extra (quoted separately):**
+- New pages beyond 12
+- New features (booking system, payment gateway, calendars)
+- Complete redesigns after approval
+- New integrations or plugins
 
-3. PROJECT TIMELINE
+---
 
-3.1 Estimated Completion: ${data.deadline}
+## 2. PAYMENT
 
-3.2 The timeline begins from the date of deposit receipt.
+**Total Cost:** ${totalText}
+- Website: ${websiteText}
 
-3.3 Delays caused by the client (non-response for more than 7 days) may extend the timeline accordingly.
+**Payment Schedule:**
 
-4. REVISIONS
+| Stage | Amount | When |
+|---|---|---|
+| Deposit | ${depositText} | Before work starts |
+| Balance | ${balanceText} | When website is ready |
 
-4.1 ${data.revisionRounds} rounds of revisions are included at no additional cost.
+**Payment methods:** UPI, GPay, PhonePe, Paytm, or Bank Transfer only
 
-4.2 Additional revisions beyond the included rounds will be charged at ${formatCurrency(500)} per revision round.
+**Important:** Work does not start until deposit is confirmed. Final files are not delivered until balance is paid.
 
-4.3 Major scope changes beyond the original agreement may incur additional charges.
+---
 
-5. OWNERSHIP & DELIVERABLES
+## 3. TIMELINE
 
-5.1 Upon receipt of full payment, all deliverables become the sole property of the Client.
+**Website ready in 3 days** from the date deposit is received.
 
-5.2 The Service Provider retains the right to display the project in their portfolio unless otherwise agreed.
+**Day 1:** You send all content (logo, images, text, clinic details)
+**Day 2-3:** Website is built and tested
+**Day 3:** Website ready for review on staging URL
 
-5.3 The Client agrees not to resell or redistribute the deliverables to third parties.
+If you delay providing content by 24+ hours, the timeline extends by that many days.
 
-6. CANCELLATION
+---
 
-6.1 If the Client cancels the project:
-   • Deposit paid is non-refundable
-   • Work completed up to the point of cancellation must be paid in full
+## 4. REVISIONS & CHANGES
 
-6.2 If the Service Provider cancels:
-   • Full refund of any deposit paid
-   • All completed work will be handed over
+**${data.revisionRounds} rounds of revisions are free.**
 
-7. CONFIDENTIALITY
+**What counts as a revision:**
+- Text changes or corrections
+- Color adjustments
+- Image or logo swaps
+- Reordering sections
+- Font changes
 
-7.1 Both parties agree to keep confidential any proprietary information shared during the project.
+**What does NOT count (costs extra):**
+- New pages
+- New features (booking, payments, etc.)
+- Complete redesigns
+- New integrations
 
-7.2 The Service Provider agrees not to share Client information with third parties.
+**How to request revisions:** Send one consolidated list via WhatsApp (all changes together, not scattered messages)
 
-8. WARRANTIES
+**Extra revisions:** Rs. 500 per round after the ${data.revisionRounds} free ones
 
-8.1 The Service Provider warrants that the work will be original and not infringe upon any third-party rights.
+---
 
-8.2 The Service Provider provides a 30-day post-launch support period for bug fixes only.
+## 5. APPROVAL PROCESS
 
-9. AGREEMENT
+Website will be reviewed on **staging URL** (test link) before going live.
 
-9.1 This Agreement represents the entire agreement between the parties.
+Once you approve via WhatsApp message, that stage is locked in.
 
-9.2 Any amendments to this Agreement must be made in writing and signed by both parties.
+If you request changes after approval: Rs. 500 per revision round
 
-================================================================================
+**Auto-approval:** If you don't reply in 24 hours, we send a reminder. If no reply after 48 hours total, website is considered approved.
 
-By proceeding with the deposit payment, the Client acknowledges acceptance of these terms and conditions.
+---
 
-================================================================================
+## 6. OWNERSHIP
 
-SERVICE PROVIDER SIGNATURE:
+After you pay in full: You own the website, all files, all code, everything.
 
-Name: ${data.yourName}
-Title: ${data.yourTitle}
-Date: ${data.date}
-Signature: _______________________
+Before full payment: The website remains the property of the Service Provider.
 
---------------------------------------------------------------------------------
+Service Provider can use finished website in portfolio (unless you say no).
 
-CLIENT SIGNATURE:
+---
 
-Name: ${data.clientDoctorName ? `Dr. ${data.clientDoctorName}` : data.clientName}
-Business: ${data.clientName}
-Date: ${data.date}
-Signature: _______________________
+## 7. COMMUNICATION
 
-================================================================================
+WhatsApp messages between our registered phone numbers count as official written communication for this agreement.
 
-Thank you for your trust and business!
-${data.yourName}
-${data.yourContact}
+Approvals, change requests, and decisions via WhatsApp are legally binding.
+
+Both parties will keep screenshots as proof.
+
+---
+
+## 8. CANCELLATION
+
+**If you cancel:**
+- Rs. ${data.depositAmount.toLocaleString('en-IN')} deposit is non-refundable once work begins
+- Completed work is billed at Rs. 500/hour
+- Your deposit credits toward this balance
+- You get all files completed so far
+
+**If I cancel:**
+- 100% refund of your deposit within 7 days
+- You get all completed work for free
+
+---
+
+## 9. POST-LAUNCH SUPPORT (30 Days Free)
+
+**Included:**
+- Bug fixes (broken links, forms not working, layout issues)
+- Content corrections (text, phone number, image changes)
+- Response time: 24 hours for normal issues, 4 hours for critical (website down)
+
+**Not included:**
+- New features or pages
+- Design changes
+- Hosting problems (contact your hosting company)
+- Email delivery issues (contact email provider)
+- Domain issues (contact your registrar)
+
+**After 30 days:** Ongoing support at Rs. 500/hour
+
+---
+
+## 10. TRAINING & HANDOVER
+
+You receive:
+- Written instructions (PDF guide)
+
+Additional training beyond the guide: Rs. 150/hour
+
+---
+
+## 11. HOSTING & DOMAIN (Advisory)
+
+**Not included in this contract.** You purchase separately.
+
+- Domain Name: Price varies by domain availability — confirm exact price with registrar before purchase.
+- Website Hosting (Cloudflare Pages): Completely free, unlimited monthly visitors.
+- Booking Backend (Formspree): Completely free for up to 50 patient appointments monthly.
+
+**You're responsible for:**
+- Paying for domain registration
+- Renewing domain every year
+- Confirming domain price with registrar before purchase
+
+---
+
+## 12. BROWSER & DEVICE COMPATIBILITY
+
+Website is tested and guaranteed to work on:
+- ✅ iPhone with iOS Safari 14+
+- ✅ Android phones with Chrome 88+
+- ✅ iPad 9th generation+
+- ✅ Desktop: Chrome 88+, Firefox 87+, Safari 14+, Edge 88+
+
+**Not supported:** Internet Explorer, very old phones, devices below 320px width
+
+If new browser versions break something after delivery: Will be charged at Rs. 500/hour to fix
+
+---
+
+## 13. WHAT I'M RESPONSIBLE FOR
+
+✅ Building the website as specified
+✅ Testing across listed browsers
+✅ Delivering working files
+✅ 30 days of bug fixes
+
+---
+
+## 14. WHAT I'M NOT RESPONSIBLE FOR
+
+❌ Hosting or server problems
+❌ Email delivery issues
+❌ Domain or registrar issues
+❌ Hackers if you use weak passwords
+❌ Website breaks after you modify it
+❌ Google rankings (SEO is ongoing)
+❌ Third-party service failures (maps, payments, etc.)
+❌ Changes made by you or others after handover
+
+---
+
+## 15. ACCEPTANCE
+
+You accept this agreement by:
+
+**Option 1:** Replying via WhatsApp: *"I accept the Service Agreement dated ${data.date} for ${totalText} and agree to all terms"*
+
+**Option 2:** Sending the deposit payment (payment = automatic acceptance)
+
+Screenshot saved on both sides as proof.
+
+---
+
+**Agreement Number:** ${data.agreementNumber} | **Date:** ${data.date}
+
+*${data.yourName} | ${data.yourPhone} | ${data.yourEmail}*
 `;
 };
 
 export const generateContractPDF = (data: ContractTemplateData): jsPDF => {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = 210;
+  const H = 297;
+  const MARGIN_LEFT = 12;
+  const MARGIN_RIGHT = 12;
+  const CONTENT_WIDTH = W - MARGIN_LEFT - MARGIN_RIGHT;
+  const PAGE_BOTTOM = 270;
+  const FOOTER_HEIGHT = 14;
 
-  const C = {
-    primary: [79, 70, 229] as [number, number, number],
-    primaryDark: [55, 48, 163] as [number, number, number],
-    white: [255, 255, 255] as [number, number, number],
-    dark: [15, 23, 42] as [number, number, number],
-    mid: [100, 116, 139] as [number, number, number],
-    border: [226, 232, 240] as [number, number, number],
-    surface: [248, 250, 252] as [number, number, number],
-    green: [16, 185, 129] as [number, number, number],
-    red: [239, 68, 68] as [number, number, number],
-    light: [238, 242, 255] as [number, number, number],
+  const C: ColorPalette = {
+    primary: [79, 70, 229],
+    primaryDark: [55, 48, 163],
+    white: [255, 255, 255],
+    dark: [15, 23, 42],
+    mid: [100, 116, 139],
+    border: [226, 232, 240],
+    surface: [248, 250, 252],
+    green: [16, 185, 129],
+    light: [238, 242, 255],
+    orange: [245, 158, 11],
   };
 
-  // Header
-  doc.setFillColor(...C.primaryDark);
+  let y = 15;
+  let page = 1;
+
+  const totalText = `Rs. ${data.totalPrice.toLocaleString('en-IN')}`;
+  const websiteText = `Rs. ${data.websitePrice.toLocaleString('en-IN')}`;
+  const depositText = `Rs. ${data.depositAmount.toLocaleString('en-IN')}`;
+  const balanceText = `Rs. ${data.balanceAmount.toLocaleString('en-IN')}`;
+
+  function setColor(color: ColorTuple): void {
+    doc.setFillColor(color[0], color[1], color[2]);
+  }
+
+  function setTextColor(color: ColorTuple): void {
+    doc.setTextColor(color[0], color[1], color[2]);
+  }
+
+  function checkPage(requiredSpace: number = 15): void {
+    if (y + requiredSpace > PAGE_BOTTOM) {
+      setColor(C.primary);
+      doc.rect(0, PAGE_BOTTOM + 4, W, FOOTER_HEIGHT, 'F');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      setTextColor(C.white);
+      doc.text(
+        `Page ${page}  |  Contract ${data.agreementNumber}`,
+        W / 2,
+        PAGE_BOTTOM + 11,
+        { align: 'center' }
+      );
+      doc.addPage();
+      page++;
+      y = 15;
+    }
+  }
+
+  function addHeading(text: string, spacing: number = 8): void {
+    checkPage(12 + spacing);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    setTextColor(C.primary);
+    doc.text(text, MARGIN_LEFT, y);
+    y += 12 * 0.3 + spacing;
+  }
+
+  function addSubheading(text: string, spacing: number = 5): void {
+    checkPage(10 + spacing);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    setTextColor(C.dark);
+    doc.text(text, MARGIN_LEFT, y);
+    y += 9 * 0.3 + spacing;
+  }
+
+  function addText(text: string, fontSize: number = 8, spacing: number = 4): void {
+    checkPage(fontSize + spacing);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(fontSize);
+    setTextColor(C.dark);
+    const lines = doc.splitTextToSize(text, CONTENT_WIDTH);
+    doc.text(lines, MARGIN_LEFT, y);
+    y += lines.length * (fontSize * 0.35) + spacing;
+  }
+
+  function addBulletItem(text: string, indent: number = 0, fontSize: number = 8): void {
+    checkPage(fontSize + 2);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(fontSize);
+    setTextColor(C.dark);
+    const lines = doc.splitTextToSize(text, CONTENT_WIDTH - 5 - indent);
+    doc.text('\u2022', MARGIN_LEFT + 3 + indent, y);
+    doc.text(lines, MARGIN_LEFT + 8 + indent, y);
+    y += Math.max(1, lines.length) * (fontSize * 0.35) + 2;
+  }
+
+  function addBox(
+    content: string[],
+    bgColor: ColorTuple,
+    padding: number = 5,
+    fontSize: number = 8,
+    halign: 'left' | 'center' = 'left'
+  ): void {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(fontSize);
+    const textWidth = CONTENT_WIDTH - padding * 2;
+    const wrappedLines: string[] = [];
+    content.forEach((line) => {
+      const parts = doc.splitTextToSize(line, textWidth);
+      parts.forEach((p: string) => wrappedLines.push(p));
+    });
+    const lineHeight = fontSize * 0.5;
+    const totalHeight = wrappedLines.length * lineHeight + padding * 2;
+    checkPage(totalHeight + 5);
+    setColor(bgColor);
+    doc.roundedRect(MARGIN_LEFT, y, CONTENT_WIDTH, totalHeight, 3, 3, 'F');
+    const contentHeight = wrappedLines.length * lineHeight;
+    let boxY = y + (totalHeight - contentHeight) / 2 + fontSize * 0.35;
+    wrappedLines.forEach((line) => {
+      setTextColor(C.dark);
+      const x = halign === 'center' ? MARGIN_LEFT + CONTENT_WIDTH / 2 : MARGIN_LEFT + padding;
+      doc.text(line, x, boxY, halign === 'center' ? { align: 'center' } : undefined);
+      boxY += lineHeight;
+    });
+    y += totalHeight + 6;
+  }
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // HEADER
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  setColor(C.primaryDark);
   doc.rect(0, 0, W, 3, 'F');
-  doc.setFillColor(...C.primary);
+  setColor(C.primary);
   doc.rect(0, 3, W, 35, 'F');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(22);
-  doc.setTextColor(...C.white);
+  setTextColor(C.white);
   doc.text('SERVICE AGREEMENT', W / 2, 18, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.text(`Contract Date: ${data.date}`, W / 2, 28, { align: 'center' });
 
-  // Parties Section
-  let y = 45;
+  y = 45;
 
-  doc.setFillColor(...C.surface);
-  doc.roundedRect(12, y, 87, 40, 3, 3, 'F');
-  doc.setDrawColor(...C.border);
-  doc.setLineWidth(0.3);
-  doc.roundedRect(12, y, 87, 40, 3, 3, 'S');
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // PARTIES
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  doc.setFillColor(...C.primary);
-  doc.roundedRect(12, y, 3.5, 40, 1.5, 1.5, 'F');
+  addHeading('PARTIES', 6);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
-  doc.setTextColor(...C.primary);
-  doc.text('SERVICE PROVIDER', 20, y + 8);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(...C.dark);
-  doc.text(data.yourName, 20, y + 16);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.mid);
-  doc.text(data.yourTitle, 20, y + 23);
-  doc.text(data.yourAddress, 20, y + 30);
-  doc.text(data.yourContact, 20, y + 37);
-
-  doc.setFillColor(...C.surface);
-  doc.roundedRect(111, y, 87, 40, 3, 3, 'F');
-  doc.roundedRect(111, y, 87, 40, 3, 3, 'S');
-  doc.setFillColor(...C.green);
-  doc.roundedRect(111, y, 3.5, 40, 1.5, 1.5, 'F');
+  // Service Provider box
+  checkPage(48);
+  setColor(C.surface);
+  doc.roundedRect(MARGIN_LEFT, y, CONTENT_WIDTH / 2 - 6, 42, 3, 3, 'F');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7);
-  doc.setTextColor(...C.green);
-  doc.text('CLIENT', 119, y + 8);
+  setTextColor(C.primary);
+  doc.text('SERVICE PROVIDER (You)', MARGIN_LEFT + 6, y + 7);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(...C.dark);
-  doc.text(data.clientDoctorName ? `Dr. ${data.clientDoctorName}` : data.clientName, 119, y + 16);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.mid);
-  doc.text(data.clientName, 119, y + 23);
-  doc.text(data.clientCity, 119, y + 30);
-
-  // Project Details
-  y = 95;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.setTextColor(...C.primary);
-  doc.text('PROJECT DETAILS', 12, y);
+  setTextColor(C.dark);
+  doc.text(data.yourName, MARGIN_LEFT + 6, y + 14);
 
-  doc.setFillColor(...C.primary);
-  doc.rect(12, y + 2, 50, 1, 'F');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  setTextColor(C.dark);
+  doc.text(data.yourPhone, MARGIN_LEFT + 6, y + 20);
+  doc.text(data.yourEmail, MARGIN_LEFT + 6, y + 25);
+  doc.text(data.yourAddress, MARGIN_LEFT + 6, y + 30);
 
-  y += 10;
-  doc.setFillColor(...C.light);
-  doc.roundedRect(12, y, 186, 20, 3, 3, 'F');
+  // Client box
+  setColor(C.light);
+  doc.roundedRect(MARGIN_LEFT + CONTENT_WIDTH / 2 + 6, y, CONTENT_WIDTH / 2 - 6, 42, 3, 3, 'F');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(...C.dark);
-  doc.text('Project Type:', 20, y + 8);
-  doc.setFont('helvetica', 'normal');
-  doc.text(data.projectType, 70, y + 8);
+  doc.setFontSize(7);
+  setTextColor(C.green);
+  doc.text('CLIENT (Doctor)', MARGIN_LEFT + CONTENT_WIDTH / 2 + 12, y + 7);
 
-  doc.setFont('helvetica', 'bold');
-  doc.text('Deadline:', 20, y + 15);
-  doc.setFont('helvetica', 'normal');
-  doc.text(data.deadline, 70, y + 15);
-
-  // Payment Section
-  y += 30;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.setTextColor(...C.primary);
-  doc.text('PAYMENT TERMS', 12, y);
-
-  doc.setFillColor(...C.primary);
-  doc.rect(12, y + 2, 50, 1, 'F');
-
-  y += 10;
-  doc.setFillColor(...C.surface);
-  doc.roundedRect(12, y, 186, 35, 3, 3, 'F');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.setTextColor(...C.dark);
-  doc.text('Total Value:', 20, y + 12);
-  doc.text(formatCurrency(data.totalPrice), 140, y + 12, { align: 'right' });
+  setTextColor(C.dark);
+  const clientName = data.clientFullName ? `Dr. ${data.clientFullName}` : data.clinicName;
+  doc.text(clientName, MARGIN_LEFT + CONTENT_WIDTH / 2 + 12, y + 14);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.mid);
-  doc.text('Deposit (50%):', 20, y + 22);
-  doc.setTextColor(...C.green);
-  doc.setFont('helvetica', 'bold');
-  doc.text(formatCurrency(data.depositAmount), 140, y + 22, { align: 'right' });
+  doc.setFontSize(7);
+  setTextColor(C.dark);
+  doc.text(data.clinicName, MARGIN_LEFT + CONTENT_WIDTH / 2 + 12, y + 20);
+  if (data.city) doc.text(data.city, MARGIN_LEFT + CONTENT_WIDTH / 2 + 12, y + 25);
+  doc.text(data.clientPhone, MARGIN_LEFT + CONTENT_WIDTH / 2 + 12, y + 30);
+  if (data.clientEmail) doc.text(data.clientEmail, MARGIN_LEFT + CONTENT_WIDTH / 2 + 12, y + 35);
 
-  doc.setTextColor(...C.mid);
-  doc.setFont('helvetica', 'normal');
-  doc.text('Balance (50%):', 20, y + 30);
-  doc.setTextColor(...C.dark);
-  doc.setFont('helvetica', 'bold');
-  doc.text(formatCurrency(data.balanceAmount), 140, y + 30, { align: 'right' });
+  y += 48;
 
-  // Terms
-  y += 45;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.primary);
-  doc.text('TERMS & CONDITIONS', 12, y);
+  addText(`Agreement Number: ${data.agreementNumber}  |  Date: ${data.date}`, 7, 8);
 
-  doc.setFillColor(...C.primary);
-  doc.rect(12, y + 2, 60, 1, 'F');
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 1: WHAT YOU'RE BUILDING
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  y += 10;
-  const terms = [
-    `1. ${data.revisionRounds} rounds of revisions included. Additional: ₹500/round.`,
-    '2. Deposit non-refundable once work commences.',
-    '3. Full payment required before final file delivery.',
-    '4. 30-day post-launch support for bug fixes only.',
-    '5. Client owns all deliverables after full payment.'
+  addHeading("1. WHAT YOU'RE BUILDING");
+
+  addText('You will design and build a professional dental clinic website with:', 8, 4);
+
+  const features = [
+    '12 pages: Home, About, Services, Service Detail, Team, Blog, Blog Post, Book Appointment, Testimonials, Privacy Policy, Terms & Conditions, 404 page',
+    'Mobile-responsive on iPhone, Android, iPad, and desktop',
+    'SEO optimization with AI-powered discovery tags (titles, meta descriptions, sitemap, robots.txt, schema markup)',
+    'Blog section with 6 pre-written articles',
+    'WhatsApp button on all pages',
+    'Before/After slider for dental gallery',
+    'Animations and smooth page transitions',
+    'SSL-ready setup',
+    '2 rounds of revisions (free)',
+    '30 days of free post-launch support',
+    'Written instructions (PDF guide) on how to update the website',
   ];
+  features.forEach((f) => addBulletItem(f, 0, 7.5));
+  y += 2;
+
+  addSubheading('Scope Definition');
+  addBox(
+    ["What's included: The 12 pages listed above, 2 revision rounds, design approval, staging review"],
+    C.surface,
+    4,
+    7.5,
+    'center'
+  );
+
+  addText('What costs extra (quoted separately):', 8, 3);
+  const extraItems = [
+    'New pages beyond 12',
+    'New features (booking system, payment gateway, calendars)',
+    'Complete redesigns after approval',
+    'New integrations or plugins',
+  ];
+  extraItems.forEach((item) => addBulletItem(item, 0, 7.5));
+  y += 3;
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 2: PAYMENT
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('2. PAYMENT');
+
+  addText(`Total Cost: ${totalText}`, 9, 3);
+  addBulletItem(`Website: ${websiteText}`, 0, 7.5);
+  y += 2;
+
+  addSubheading('Payment Schedule');
+  addText(`Deposit: ${depositText} — Before work starts`, 8, 3);
+  addText(`Balance: ${balanceText} — When website is ready`, 8, 3);
+  y += 2;
+
+  addText('Payment methods: UPI, GPay, PhonePe, Paytm, or Bank Transfer only', 7.5, 3);
+  y += 1;
+  addBox(
+    ['Important: Work does not start until deposit is confirmed. Final files are not delivered until balance is paid.'],
+    [255, 247, 237],
+    4,
+    7.5,
+    'center'
+  );
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 3: TIMELINE
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('3. TIMELINE');
+
+  addText('Website ready in 3 days from the date deposit is received.', 8, 3);
+  addBulletItem('Day 1: You send all content (logo, images, text, clinic details)', 0, 7.5);
+  addBulletItem('Day 2-3: Website is built and tested', 0, 7.5);
+  addBulletItem('Day 3: Website ready for review on staging URL', 0, 7.5);
+  y += 2;
+
+  addText('If you delay providing content by 24+ hours, the timeline extends by that many days.', 7.5, 4);
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 4: REVISIONS & CHANGES
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('4. REVISIONS & CHANGES');
+
+  addText(`${data.revisionRounds} rounds of revisions are free.`, 8, 4);
+
+  addSubheading('What counts as a revision:');
+  const revisionItems = [
+    'Text changes or corrections',
+    'Color adjustments',
+    'Image or logo swaps',
+    'Reordering sections',
+    'Font changes',
+  ];
+  revisionItems.forEach((item) => addBulletItem(item, 0, 7.5));
+  y += 2;
+
+  addSubheading('What does NOT count (costs extra):');
+  const notRevisionItems = [
+    'New pages',
+    'New features (booking, payments, etc.)',
+    'Complete redesigns',
+    'New integrations',
+  ];
+  notRevisionItems.forEach((item) => addBulletItem(item, 0, 7.5));
+  y += 2;
+
+  addText('How to request revisions: Send one consolidated list via WhatsApp (all changes together, not scattered messages)', 7.5, 3);
+  addText(`Extra revisions: Rs. 500 per round after the ${data.revisionRounds} free ones`, 7.5, 4);
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 5: APPROVAL PROCESS
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('5. APPROVAL PROCESS');
+
+  addText('Website will be reviewed on staging URL (test link) before going live.', 8, 3);
+  addText('Once you approve via WhatsApp message, that stage is locked in.', 8, 3);
+  addText('If you request changes after approval: Rs. 500 per revision round', 8, 3);
+
+  addBox(
+    ['Auto-approval: If you don\'t reply in 24 hours, we send a reminder. If no reply after 48 hours total, website is considered approved.'],
+    C.light,
+    4,
+    7.5,
+    'center'
+  );
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 6: OWNERSHIP
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('6. OWNERSHIP');
+
+  addText('After you pay in full: You own the website, all files, all code, everything.', 8, 3);
+  addText('Before full payment: The website remains the property of the Service Provider.', 8, 3);
+  addText('Service Provider can use finished website in portfolio (unless you say no).', 8, 4);
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 7: COMMUNICATION
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('7. COMMUNICATION');
+
+  addText('WhatsApp messages between our registered phone numbers count as official written communication for this agreement.', 8, 3);
+  addText('Approvals, change requests, and decisions via WhatsApp are legally binding.', 8, 3);
+  addText('Both parties will keep screenshots as proof.', 8, 4);
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 8: CANCELLATION
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('8. CANCELLATION');
+
+  addSubheading('If you cancel:');
+  addBulletItem(`Rs. ${data.depositAmount.toLocaleString('en-IN')} deposit is non-refundable once work begins`, 0, 7.5);
+  addBulletItem('Completed work is billed at Rs. 500/hour', 0, 7.5);
+  addBulletItem('Your deposit credits toward this balance', 0, 7.5);
+  addBulletItem('You get all files completed so far', 0, 7.5);
+  y += 2;
+
+  addSubheading('If I cancel:');
+  addBulletItem('100% refund of your deposit within 7 days', 0, 7.5);
+  addBulletItem('You get all completed work for free', 0, 7.5);
+  y += 3;
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 9: POST-LAUNCH SUPPORT
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('9. POST-LAUNCH SUPPORT (30 Days Free)');
+
+  addSubheading('Included:');
+  addBulletItem('Bug fixes (broken links, forms not working, layout issues)', 0, 7.5);
+  addBulletItem('Content corrections (text, phone number, image changes)', 0, 7.5);
+  addBulletItem('Response time: 24 hours for normal issues, 4 hours for critical (website down)', 0, 7.5);
+  y += 2;
+
+  addSubheading('Not included:');
+  addBulletItem('New features or pages', 0, 7.5);
+  addBulletItem('Design changes', 0, 7.5);
+  addBulletItem('Hosting problems (contact your hosting company)', 0, 7.5);
+  addBulletItem('Email delivery issues (contact email provider)', 0, 7.5);
+  addBulletItem('Domain issues (contact your registrar)', 0, 7.5);
+  y += 2;
+
+  addText('After 30 days: Ongoing support at Rs. 500/hour', 8, 4);
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 10: TRAINING & HANDOVER
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('10. TRAINING & HANDOVER');
+
+  addText('You receive:', 8, 3);
+  addBulletItem('Written instructions (PDF guide)', 0, 7.5);
+  y += 2;
+
+  addText('Additional training beyond the guide: Rs. 150/hour', 8, 4);
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 11: HOSTING & DOMAIN
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('11. HOSTING & DOMAIN (Advisory)');
+
+  addText('Not included in this contract. You purchase separately.', 8, 3);
+
+  addBulletItem('Domain Name: Price varies by domain availability \u2014 confirm exact price with registrar before purchase.', 0, 7.5);
+  addBulletItem('Website Hosting (Cloudflare Pages): Completely free, unlimited monthly visitors.', 0, 7.5);
+  addBulletItem('Booking Backend (Formspree): Completely free for up to 50 patient appointments monthly.', 0, 7.5);
+  y += 2;
+
+  addSubheading('You\'re responsible for:');
+  addBulletItem('Paying for domain registration', 0, 7.5);
+  addBulletItem('Renewing domain every year', 0, 7.5);
+  addBulletItem('Confirming domain price with registrar before purchase', 0, 7.5);
+  y += 2;
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 12: BROWSER & DEVICE COMPATIBILITY
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('12. BROWSER & DEVICE COMPATIBILITY');
+
+  addText('Website is tested and guaranteed to work on:', 8, 3);
+  addBulletItem('iPhone with iOS Safari 14+', 0, 7.5);
+  addBulletItem('Android phones with Chrome 88+', 0, 7.5);
+  addBulletItem('iPad 9th generation+', 0, 7.5);
+  addBulletItem('Desktop: Chrome 88+, Firefox 87+, Safari 14+, Edge 88+', 0, 7.5);
+  y += 2;
+
+  addText('Not supported: Internet Explorer, very old phones, devices below 320px width', 7.5, 3);
+  addText('If new browser versions break something after delivery: Will be charged at Rs. 500/hour to fix', 7.5, 4);
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 13: WHAT I'M RESPONSIBLE FOR
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('13. WHAT I\'M RESPONSIBLE FOR');
+
+  addBulletItem('Building the website as specified', 0, 7.5);
+  addBulletItem('Testing across listed browsers', 0, 7.5);
+  addBulletItem('Delivering working files', 0, 7.5);
+  addBulletItem('30 days of bug fixes', 0, 7.5);
+  y += 3;
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 14: WHAT I'M NOT RESPONSIBLE FOR
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('14. WHAT I\'M NOT RESPONSIBLE FOR');
+
+  const notRespItems = [
+    'Hosting or server problems',
+    'Email delivery issues',
+    'Domain or registrar issues',
+    'Hackers if you use weak passwords',
+    'Website breaks after you modify it',
+    'Google rankings (SEO is ongoing)',
+    'Third-party service failures (maps, payments, etc.)',
+    'Changes made by you or others after handover',
+  ];
+  notRespItems.forEach((item) => addBulletItem(item, 0, 7.5));
+  y += 3;
+
+  checkPage(15);
+  y += 5;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SECTION 15: ACCEPTANCE
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('15. ACCEPTANCE');
+
+  addText('You accept this agreement by:', 8, 4);
+
+  addBox(
+    [`Option 1: Replying via WhatsApp: "I accept the Service Agreement dated ${data.date} for ${totalText} and agree to all terms"`],
+    C.light,
+    4,
+    7.5,
+    'center'
+  );
+
+  addBox(
+    ['Option 2: Sending the deposit payment (payment = automatic acceptance)'],
+    C.surface,
+    4,
+    7.5,
+    'center'
+  );
+
+  addText('Screenshot saved on both sides as proof.', 7.5, 8);
+
+  y += 6;
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // FOOTER
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  setColor(C.primary);
+  doc.rect(MARGIN_LEFT, y, CONTENT_WIDTH, 16, 'F');
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.mid);
-
-  terms.forEach((term, i) => {
-    doc.text(term, 12, y + i * 7);
-  });
-
-  y += terms.length * 7 + 10;
-
-  // Signatures
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.primary);
-  doc.text('SIGNATURES', 12, y);
-
-  doc.setFillColor(...C.primary);
-  doc.rect(12, y + 2, 40, 1, 'F');
-
-  y += 10;
-
-  doc.setFillColor(...C.surface);
-  doc.roundedRect(12, y, 87, 35, 3, 3, 'F');
-  doc.setFillColor(...C.light);
-  doc.roundedRect(111, y, 87, 35, 3, 3, 'F');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.setTextColor(...C.dark);
-  doc.text('Service Provider', 20, y + 10);
-  doc.text('Client', 119, y + 10);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.mid);
-  doc.text(data.yourName, 20, y + 18);
-  doc.text(data.clientDoctorName || data.clientName, 119, y + 18);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...C.dark);
-  doc.text('Date:', 20, y + 28);
-  doc.text('Signature:', 20, y + 33);
-
-  doc.text('Date:', 119, y + 28);
-  doc.text('Signature:', 119, y + 33);
-
-  // Footer
-  const footerY = 285;
-  doc.setFillColor(...C.primary);
-  doc.rect(0, footerY, W, 13, 'F');
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.light);
+  doc.setFontSize(7);
+  setTextColor(C.white);
   doc.text(
-    'By proceeding with payment, the Client acknowledges acceptance of these terms.',
-    W / 2, footerY + 8,
+    `${data.agreementNumber}  |  ${data.yourName}  |  ${data.yourPhone}  |  ${data.yourEmail}`,
+    W / 2,
+    y + 7,
     { align: 'center' }
   );
 

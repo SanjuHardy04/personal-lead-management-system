@@ -35,7 +35,8 @@ const documentTitles: Record<DocumentType, string> = {
   contract: 'Contract',
   handover: 'Handover Document',
   invoice_50: 'Invoice (50%)',
-  invoice_100: 'Invoice (100%)'
+  invoice_100: 'Invoice (100%)',
+  clientguide: 'Client Guide'
 };
 
 export const DocumentReview = ({

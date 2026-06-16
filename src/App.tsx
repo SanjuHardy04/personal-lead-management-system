@@ -35,7 +35,6 @@ const PortalPage = lazy(() => import('./pages/PortalPage').then(m => ({ default:
 const Login = lazy(() => import('./pages/Login').then(m => ({ default: m.Login })));
 const BookingPage = lazy(() => import('./pages/BookingPage').then(m => ({ default: m.BookingPage })));
 const NotFound = lazy(() => import('./pages/NotFound').then(m => ({ default: m.NotFound })));
-
 const LoadingSpinner = () => (
   <div className="min-h-screen bg-bg-app flex items-center justify-center">
     <div className="h-12 w-12 border-4 border-accent border-t-transparent rounded-full animate-spin" />

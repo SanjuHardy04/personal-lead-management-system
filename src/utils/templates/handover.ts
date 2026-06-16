@@ -1,10 +1,32 @@
-// FILE: src/utils/templates/handover.ts
-// Handover Template - Project completion document with deliverables
-
 import { jsPDF } from 'jspdf';
 import { Lead } from '../../types';
-import { formatCurrency } from '../calculations';
 import { useSettingsStore } from '../../store/settingsStore';
+
+const BOSS_PHONE = '7305479194';
+const BOSS_EMAIL = 'sanju.designer001@gmail.com';
+
+type ColorTuple = [number, number, number];
+
+interface ColorPalette {
+  primary: ColorTuple;
+  primaryDark: ColorTuple;
+  white: ColorTuple;
+  dark: ColorTuple;
+  mid: ColorTuple;
+  border: ColorTuple;
+  surface: ColorTuple;
+  green: ColorTuple;
+  light: ColorTuple;
+  orange: ColorTuple;
+}
+
+function formatDate(d: Date): string {
+  return d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
 
 export interface HandoverTemplateData {
   clientName: string;
@@ -35,9 +57,7 @@ export const fillHandoverTemplate = (lead: Lead): HandoverTemplateData => {
     console.warn('Settings not loaded, using defaults for handover');
   }
   const now = new Date();
-  
-  const formatDate = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-  
+
   return {
     clientName: lead.clinicName || 'Client',
     clientDoctorName: lead.doctorName || '',
@@ -47,32 +67,36 @@ export const fillHandoverTemplate = (lead: Lead): HandoverTemplateData => {
     deadline: lead.deadline ? formatDate(new Date(lead.deadline)) : 'N/A',
     completedDate: formatDate(now),
     deliverables: [
-      'Custom website design',
-      'Responsive layout (mobile, tablet, desktop)',
-      'Complete source code and files',
-      'Admin/CMS access credentials',
-      'Domain transfer/pointing documentation',
-      'SEO optimization setup',
-      'Basic Google Analytics integration'
+      '12-page dental clinic website (Home, About, Services, Service Detail, Team, Blog, Blog Post, Book Appointment, Testimonials, Privacy Policy, Terms & Conditions, 404 page)',
+      'Mobile-responsive layout (iPhone, Android, iPad, desktop)',
+      'SEO optimization with AI-powered discovery tags and schema markup',
+      'Blog section with 6 pre-written dental articles',
+      'Before/After slider for dental gallery',
+      'Animations and smooth page transitions',
+      'WhatsApp click-to-chat button on all pages',
+      'Google Maps integration on Book Appointment page',
+      'Complete source code and all project files',
+      'Written instructions (PDF guide) on how to update the website',
     ],
     accessDetails: [
+      'Website Live URL: Provided on completion',
+      'Cloudflare Pages (Hosting): Free — access details in welcome email',
+      'Formspree (Booking Backend): Free — form submission credentials',
       'Domain Registrar: Login credentials provided separately',
-      'Hosting: Access details included in welcome email',
-      'CMS: Admin panel access (username/password provided)',
-      'Google Analytics: View access shared'
     ],
     supportPeriod: '30 days',
-    yourName: settings.name || 'Your Name',
+    yourName: settings.name || 'Sanju',
     yourTitle: settings.niche || 'Web Strategist & Digital Partner',
-    yourContact: settings.googleMeetLink || 'Contact via email',
-    yourEmail: settings.name ? `${settings.name.toLowerCase().replace(/ /g, '.')}@email.com` : 'your@email.com',
-    date: formatDate(now)
+    yourContact: BOSS_PHONE,
+    yourEmail: BOSS_EMAIL,
+    date: formatDate(now),
   };
 };
 
 export const generateHandoverText = (data: HandoverTemplateData): string => {
   const clientFirstName = data.clientDoctorName ? data.clientDoctorName.split(' ').pop() : data.clientName;
-  
+  const dealValueText = `Rs. ${data.dealValue.toLocaleString('en-IN')}`;
+
   return `
 PROJECT HANDOVER DOCUMENT
 
@@ -84,8 +108,8 @@ Completion Date: ${data.date}
 
 Dear ${clientFirstName},
 
-Congratulations on the successful completion of your ${data.projectType} project! 
-It has been a pleasure working with you. Please find all the project details and 
+Congratulations on the successful completion of your ${data.projectType} project!
+It has been a pleasure working with you. Please find all the project details and
 credentials below.
 
 ================================================================================
@@ -93,7 +117,7 @@ credentials below.
 PROJECT SUMMARY
 
 Project Type: ${data.projectType}
-Total Value: ${formatCurrency(data.dealValue)}
+Total Value: ${dealValueText}
 Start Date: ${data.startDate}
 Original Deadline: ${data.deadline}
 Completion Date: ${data.completedDate}
@@ -116,9 +140,9 @@ ${data.accessDetails.map((a, i) => `${i + 1}. ${a}`).join('\n')}
 
 SUPPORT INFORMATION
 
-• Free Support Period: ${data.supportPeriod} from project completion
-• Support Includes: Bug fixes and critical issue resolution
-• Support Does NOT Include: New features, design changes, or hosting issues
+* Free Support Period: ${data.supportPeriod} from project completion
+* Support Includes: Bug fixes and critical issue resolution
+* Support Does NOT Include: New features, design changes, or hosting issues
 
 For any support requests, please contact: ${data.yourContact}
 
@@ -128,8 +152,8 @@ IMPORTANT NOTES
 
 1. BACKUPS: We recommend maintaining regular backups of your website files.
 2. SECURITY: Keep your login credentials secure and change passwords regularly.
-3. UPDATES: Keep your CMS and plugins updated for security purposes.
-4. HOSTING: Ensure your hosting renewal is handled on time to avoid downtime.
+3. UPDATES: Keep your website content fresh by adding new services and blog posts regularly.
+4. HOSTING: Ensure your domain renewal is handled on time to avoid downtime.
 
 ================================================================================
 
@@ -154,7 +178,7 @@ Email: ${data.yourEmail}
 
 Thank you for your trust and business!
 
-We wish you tremendous success with your new website. Please don't hesitate 
+We wish you tremendous success with your new website. Please don't hesitate
 to reach out if you need any assistance in the future.
 
 ================================================================================
@@ -166,29 +190,133 @@ This document serves as the official handover confirmation for the completed pro
 export const generateHandoverPDF = (data: HandoverTemplateData): jsPDF => {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const W = 210;
+  const H = 297;
+  const MARGIN_LEFT = 12;
+  const MARGIN_RIGHT = 12;
+  const CONTENT_WIDTH = W - MARGIN_LEFT - MARGIN_RIGHT;
+  const PAGE_BOTTOM = 270;
+  const FOOTER_HEIGHT = 14;
 
-  const C = {
-    primary: [79, 70, 229] as [number, number, number],
-    primaryDark: [55, 48, 163] as [number, number, number],
-    white: [255, 255, 255] as [number, number, number],
-    dark: [15, 23, 42] as [number, number, number],
-    mid: [100, 116, 139] as [number, number, number],
-    border: [226, 232, 240] as [number, number, number],
-    surface: [248, 250, 252] as [number, number, number],
-    green: [16, 185, 129] as [number, number, number],
-    light: [238, 242, 255] as [number, number, number],
-    success: [34, 197, 94] as [number, number, number],
+  const C: ColorPalette = {
+    primary: [79, 70, 229],
+    primaryDark: [55, 48, 163],
+    white: [255, 255, 255],
+    dark: [15, 23, 42],
+    mid: [100, 116, 139],
+    border: [226, 232, 240],
+    surface: [248, 250, 252],
+    green: [16, 185, 129],
+    light: [238, 242, 255],
+    orange: [245, 158, 11],
   };
 
-  // Header
-  doc.setFillColor(...C.success);
+  let y = 15;
+  let page = 1;
+
+  function setColor(color: ColorTuple): void {
+    doc.setFillColor(color[0], color[1], color[2]);
+  }
+
+  function setTextColor(color: ColorTuple): void {
+    doc.setTextColor(color[0], color[1], color[2]);
+  }
+
+  function checkPage(requiredSpace: number = 15): void {
+    if (y + requiredSpace > PAGE_BOTTOM) {
+      setColor(C.primary);
+      doc.rect(0, PAGE_BOTTOM + 4, W, FOOTER_HEIGHT, 'F');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      setTextColor(C.white);
+      doc.text(
+        `Page ${page}  |  Project Handover - ${data.clientName}`,
+        W / 2,
+        PAGE_BOTTOM + 11,
+        { align: 'center' }
+      );
+      doc.addPage();
+      page++;
+      y = 15;
+    }
+  }
+
+  function addHeading(text: string, spacing: number = 8): void {
+    checkPage(12 + spacing);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    setTextColor(C.primary);
+    doc.text(text, MARGIN_LEFT, y);
+    y += 12 * 0.3 + spacing;
+  }
+
+  function addText(text: string, fontSize: number = 8, spacing: number = 4): void {
+    checkPage(fontSize + spacing);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(fontSize);
+    setTextColor(C.dark);
+    const lines = doc.splitTextToSize(text, CONTENT_WIDTH);
+    doc.text(lines, MARGIN_LEFT, y);
+    y += lines.length * (fontSize * 0.35) + spacing;
+  }
+
+  function addBulletItem(text: string, indent: number = 0, fontSize: number = 8): void {
+    checkPage(fontSize + 2);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(fontSize);
+    setTextColor(C.dark);
+    const lines = doc.splitTextToSize(text, CONTENT_WIDTH - 5 - indent);
+    doc.text('\u2022', MARGIN_LEFT + 3 + indent, y);
+    doc.text(lines, MARGIN_LEFT + 8 + indent, y);
+    y += Math.max(1, lines.length) * (fontSize * 0.35) + 2;
+  }
+
+  function addBox(
+    content: string[],
+    bgColor: ColorTuple,
+    padding: number = 5,
+    fontSize: number = 8,
+    halign: 'left' | 'center' = 'left'
+  ): void {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(fontSize);
+    const textWidth = CONTENT_WIDTH - padding * 2;
+    const wrappedLines: string[] = [];
+    content.forEach((line) => {
+      const parts = doc.splitTextToSize(line, textWidth);
+      parts.forEach((p: string) => wrappedLines.push(p));
+    });
+    const lineHeight = fontSize * 0.5;
+    const totalHeight = wrappedLines.length * lineHeight + padding * 2;
+    checkPage(totalHeight + 5);
+    setColor(bgColor);
+    doc.roundedRect(MARGIN_LEFT, y, CONTENT_WIDTH, totalHeight, 3, 3, 'F');
+    const contentHeight = wrappedLines.length * lineHeight;
+    let boxY = y + (totalHeight - contentHeight) / 2 + fontSize * 0.35;
+    wrappedLines.forEach((line) => {
+      setTextColor(C.dark);
+      const x = halign === 'center' ? MARGIN_LEFT + CONTENT_WIDTH / 2 : MARGIN_LEFT + padding;
+      doc.text(line, x, boxY, halign === 'center' ? { align: 'center' } : undefined);
+      boxY += lineHeight;
+    });
+    y += totalHeight + 6;
+  }
+
+  function addSpacer(height: number = 5): void {
+    y += height;
+  }
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // HEADER
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  setColor(C.primaryDark);
   doc.rect(0, 0, W, 3, 'F');
-  doc.setFillColor(...C.green);
-  doc.rect(0, 3, W, 45, 'F');
+  setColor(C.primary);
+  doc.rect(0, 3, W, 42, 'F');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(22);
-  doc.setTextColor(...C.white);
+  setTextColor(C.white);
   doc.text('PROJECT HANDOVER', W / 2, 20, { align: 'center' });
 
   doc.setFont('helvetica', 'normal');
@@ -199,181 +327,169 @@ export const generateHandoverPDF = (data: HandoverTemplateData): jsPDF => {
   doc.setFontSize(12);
   doc.text(data.clientName.toUpperCase(), W / 2, 40, { align: 'center' });
 
-  // Client Info
-  let y = 55;
-  doc.setFillColor(...C.surface);
-  doc.roundedRect(12, y, 186, 30, 3, 3, 'F');
+  y = 52;
+
+  // Project Summary Box
+  checkPage(30);
+  setColor(C.surface);
+  doc.roundedRect(MARGIN_LEFT, y, CONTENT_WIDTH, 28, 3, 3, 'F');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  doc.setTextColor(...C.green);
-  doc.text('PROJECT DETAILS', 20, y + 8);
+  setTextColor(C.primary);
+  doc.text('PROJECT SUMMARY', MARGIN_LEFT + 8, y + 7);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.setTextColor(...C.dark);
-  doc.text('Project Type:', 20, y + 16);
+  setTextColor(C.dark);
+  doc.text('Project Type:', MARGIN_LEFT + 8, y + 15);
   doc.setFont('helvetica', 'normal');
-  doc.text(data.projectType, 65, y + 16);
+  doc.text(data.projectType, MARGIN_LEFT + 45, y + 15);
 
   doc.setFont('helvetica', 'bold');
-  doc.text('Total Value:', 110, y + 16);
-  doc.setTextColor(...C.green);
-  doc.text(formatCurrency(data.dealValue), 150, y + 16);
+  doc.text('Total Value:', MARGIN_LEFT + 110, y + 15);
+  setTextColor(C.green);
+  doc.text(`Rs. ${data.dealValue.toLocaleString('en-IN')}`, MARGIN_LEFT + 148, y + 15);
 
-  doc.setTextColor(...C.dark);
+  setTextColor(C.dark);
   doc.setFont('helvetica', 'bold');
-  doc.text('Completed:', 20, y + 24);
+  doc.text('Completed:', MARGIN_LEFT + 8, y + 23);
   doc.setFont('helvetica', 'normal');
-  doc.text(data.completedDate, 50, y + 24);
+  doc.text(data.completedDate, MARGIN_LEFT + 45, y + 23);
 
-  // Deliverables Section
-  y = 95;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.primary);
-  doc.text('DELIVERABLES COMPLETED', 12, y);
+  y += 36;
 
-  doc.setFillColor(...C.primary);
-  doc.rect(12, y + 2, 75, 1, 'F');
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // DELIVERABLES
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  y += 10;
-  doc.setFillColor(...C.light);
-  doc.roundedRect(12, y, 186, 50, 3, 3, 'F');
+  addHeading('DELIVERABLES COMPLETED');
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(...C.dark);
-
-  data.deliverables.forEach((item, i) => {
-    const col = i < 4 ? 0 : 1;
-    const row = i < 4 ? i : i - 4;
-    const x = col === 0 ? 18 : 105;
-    const itemY = y + 8 + row * 11;
-
-    doc.setFillColor(...C.green);
-    doc.circle(x, itemY - 2, 2, 'F');
-
-    doc.setFont('helvetica', 'normal');
-    doc.text(`${i + 1}. ${item}`, x + 6, itemY);
+  data.deliverables.forEach((item) => {
+    addBulletItem(item, 0, 7.5);
   });
+  y += 2;
 
-  // Access Details
-  y += 60;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.primary);
-  doc.text('ACCESS & CREDENTIALS', 12, y);
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // ACCESS & CREDENTIALS
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  doc.setFillColor(...C.primary);
-  doc.rect(12, y + 2, 70, 1, 'F');
+  addHeading('ACCESS & CREDENTIALS');
 
-  y += 10;
-  doc.setFillColor(...C.surface);
-  doc.roundedRect(12, y, 186, 35, 3, 3, 'F');
-
-  doc.setFillColor(...C.primary);
-  doc.roundedRect(12, y, 3.5, 35, 1.5, 1.5, 'F');
+  setColor(C.surface);
+  doc.roundedRect(MARGIN_LEFT, y, CONTENT_WIDTH, 32, 3, 3, 'F');
+  setColor(C.primary);
+  doc.roundedRect(MARGIN_LEFT, y, 3.5, 32, 1.5, 1.5, 'F');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  doc.setTextColor(...C.primary);
-  doc.text('IMPORTANT', 20, y + 8);
+  setTextColor(C.primary);
+  doc.text('IMPORTANT', MARGIN_LEFT + 8, y + 7);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.setTextColor(...C.dark);
+  setTextColor(C.dark);
 
   data.accessDetails.forEach((detail, i) => {
-    doc.text(`• ${detail}`, 20, y + 15 + i * 5);
+    doc.text(`\u2022 ${detail}`, MARGIN_LEFT + 8, y + 14 + i * 5);
   });
 
-  // Support Section
-  y += 45;
+  y += 38;
+
+  addText('Important: Please change all passwords immediately after receiving them.', 7.5, 6);
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // SUPPORT INFORMATION
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('SUPPORT INFORMATION');
+
+  checkPage(25);
+  setColor(C.surface);
+  doc.roundedRect(MARGIN_LEFT, y, CONTENT_WIDTH, 35, 3, 3, 'F');
+
+  setColor(C.green);
+  doc.roundedRect(MARGIN_LEFT + 8, y + 7, 45, 20, 3, 3, 'F');
+
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.primary);
-  doc.text('SUPPORT INFORMATION', 12, y);
+  doc.setFontSize(11);
+  setTextColor(C.white);
+  doc.text('FREE SUPPORT', MARGIN_LEFT + 30, y + 17, { align: 'center' });
 
-  doc.setFillColor(...C.primary);
-  doc.rect(12, y + 2, 70, 1, 'F');
-
-  y += 10;
-  doc.setFillColor(...C.light);
-  doc.roundedRect(12, y, 186, 30, 3, 3, 'F');
-
-  doc.setFillColor(...C.green);
-  doc.roundedRect(20, y + 8, 50, 14, 3, 3, 'F');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.setTextColor(...C.white);
-  doc.text('FREE SUPPORT', 45, y + 16, { align: 'center' });
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
-  doc.text(data.supportPeriod, 105, y + 16);
+  setTextColor(C.dark);
+  doc.text(data.supportPeriod, MARGIN_LEFT + 68, y + 16);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.setTextColor(...C.dark);
-  doc.text('from project completion', 105, y + 23);
+  setTextColor(C.mid);
+  doc.text('from project completion', MARGIN_LEFT + 68, y + 23);
 
-  // Important Notes
-  y += 40;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...C.primary);
-  doc.text('IMPORTANT NOTES', 12, y);
+  y += 42;
 
-  doc.setFillColor(...C.primary);
-  doc.rect(12, y + 2, 55, 1, 'F');
+  addText('Support includes: Bug fixes and critical issue resolution', 8, 3);
+  addText('Support does NOT include: New features, design changes, or hosting issues', 8, 6);
 
-  y += 10;
-  const notes = [
-    'BACKUPS: Maintain regular backups of your website',
-    'SECURITY: Change all passwords immediately',
-    'UPDATES: Keep CMS and plugins updated',
-    'HOSTING: Handle renewals on time to avoid downtime'
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // IMPORTANT NOTES
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  addHeading('IMPORTANT NOTES');
+
+  const notes: [string, string][] = [
+    ['BACKUPS', 'Maintain regular backups of your website'],
+    ['SECURITY', 'Keep your login credentials secure and change passwords regularly'],
+    ['UPDATES', 'Keep your website content fresh by adding new services and blog posts regularly'],
+    ['HOSTING', 'Ensure your domain renewal is handled on time to avoid downtime'],
+    ['SUPPORT', 'For support, contact us via WhatsApp or email'],
   ];
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.mid);
-
-  notes.forEach((note, i) => {
-    doc.setTextColor(...C.dark);
+  notes.forEach(([label, desc]) => {
+    checkPage(7);
     doc.setFont('helvetica', 'bold');
-    doc.text(note.split(':')[0] + ':', 12, y + i * 7);
+    doc.setFontSize(8);
+    setTextColor(C.dark);
+    doc.text(`${label}:`, MARGIN_LEFT + 3, y);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(...C.mid);
-    doc.text(note.split(':')[1].trim(), 45, y + i * 7);
+    setTextColor(C.mid);
+    const descLines = doc.splitTextToSize(desc, CONTENT_WIDTH - 55);
+    doc.text(descLines, MARGIN_LEFT + 30, y);
+    y += Math.max(1, descLines.length) * 3 + 4;
   });
 
-  // Contact Section
-  y += 35;
-  doc.setFillColor(...C.primary);
-  doc.roundedRect(12, y, 186, 25, 3, 3, 'F');
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // CONTACT SECTION
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  checkPage(25);
+  setColor(C.primary);
+  doc.roundedRect(MARGIN_LEFT, y, CONTENT_WIDTH, 22, 3, 3, 'F');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
-  doc.setTextColor(...C.white);
-  doc.text('For support, contact:', 20, y + 10);
+  setTextColor(C.white);
+  doc.text('For support, contact:', MARGIN_LEFT + 8, y + 8);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.text(`${data.yourName} | ${data.yourContact} | ${data.yourEmail}`, 20, y + 18);
+  doc.text(`${data.yourName}  |  ${data.yourContact}  |  ${data.yourEmail}`, MARGIN_LEFT + 8, y + 16);
 
-  // Footer
-  const footerY = 285;
-  doc.setFillColor(...C.green);
-  doc.rect(0, footerY, W, 13, 'F');
+  y += 28;
 
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // FINAL FOOTER
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  setColor(C.primary);
+  doc.rect(0, H - FOOTER_HEIGHT, W, FOOTER_HEIGHT, 'F');
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...C.white);
+  doc.setFontSize(7);
+  setTextColor(C.white);
   doc.text(
-    'Thank you for your business! Wishing you tremendous success.',
-    W / 2, footerY + 8,
+    `Page ${page}  |  Thank you for your business! Wishing you tremendous success.`,
+    W / 2,
+    H - 3,
     { align: 'center' }
   );
 

@@ -67,15 +67,15 @@ export const DocumentControl: React.FC<DocumentControlProps> = ({ lead, onGenera
     }
   };
 
-  const triggerDocumentGeneration = (type: 'proposal' | 'contract' | 'handover' | 'invoice') => {
+  const triggerDocumentGeneration = (type: 'proposal' | 'contract' | 'handover' | 'invoice' | 'clientguide') => {
     const docTypeMap: Record<string, DocumentType> = {
-      proposal: 'proposal', contract: 'contract', handover: 'handover', invoice: 'invoice_50'
+      proposal: 'proposal', contract: 'contract', handover: 'handover', invoice: 'invoice_50', clientguide: 'clientguide'
     };
     const finalType = docTypeMap[type];
     if (!finalType) { toast.error('Unknown type'); return; }
     setPendingDocumentRequest({
       leadId: lead.id, clinicName: lead.clinicName, documentType: finalType,
-      triggerStatus: type, targetStatus: type === 'invoice' ? 'Invoice Sent' : type === 'contract' ? 'Contract Sent' : type === 'handover' ? 'Handover Done' : 'Proposal Sent'
+      triggerStatus: type, targetStatus: type === 'invoice' ? 'Invoice Sent' : type === 'contract' ? 'Contract Sent' : type === 'handover' ? 'Handover Done' : 'Client Guide Shared'
     });
     toast.success(`Generating ${type}...`);
   };
@@ -220,7 +220,7 @@ export const DocumentControl: React.FC<DocumentControlProps> = ({ lead, onGenera
         <h3 className="text-sm font-bold text-indigo-400 uppercase tracking-widest mb-3 flex items-center gap-2">
           <Zap size={14} /> Quick Actions
         </h3>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
           <button
             onClick={() => triggerDocumentGeneration('proposal')}
             className="px-3 py-2 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2"
@@ -238,6 +238,12 @@ export const DocumentControl: React.FC<DocumentControlProps> = ({ lead, onGenera
             className="px-3 py-2 bg-green-500/20 hover:bg-green-500/30 text-green-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2"
           >
             📦 Generate Handover
+          </button>
+          <button
+            onClick={() => triggerDocumentGeneration('clientguide')}
+            className="px-3 py-2 bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2"
+          >
+            📘 Client Guide
           </button>
           <button
             onClick={() => triggerDocumentGeneration('invoice')}

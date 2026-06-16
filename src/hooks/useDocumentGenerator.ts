@@ -15,6 +15,7 @@ import {
 import { fillProposalTemplate, generateProposalText, generateProposalPDF } from '../utils/templates/proposal';
 import { fillContractTemplate, generateContractText, generateContractPDF } from '../utils/templates/contract';
 import { fillHandoverTemplate, generateHandoverText, generateHandoverPDF } from '../utils/templates/handover';
+import { fillClientGuideTemplate, generateClientGuideText, generateClientGuidePDF } from '../utils/templates/clientGuide';
 import { generateInvoicePDF } from '../utils/invoiceGenerator';
 import { useSettingsStore } from '../store/settingsStore';
 import { formatCurrency } from '../utils/calculations';
@@ -64,6 +65,10 @@ export const useDocumentGenerator = () => {
         case 'handover':
           content = generateHandoverText(fillHandoverTemplate(lead));
           pdfDoc = generateHandoverPDF(fillHandoverTemplate(lead));
+          break;
+        case 'clientguide':
+          content = generateClientGuideText(fillClientGuideTemplate(lead));
+          pdfDoc = generateClientGuidePDF(fillClientGuideTemplate(lead));
           break;
         case 'invoice_50':
         case 'invoice_100':

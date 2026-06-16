@@ -6,7 +6,7 @@ import { db } from '../lib/firebase';
 import { fileToBase64 } from './vaultUtils';
 import { extractSafePortalData } from './portalUtils';
 
-export type DocumentType = 'proposal' | 'contract' | 'handover' | 'invoice_50' | 'invoice_100';
+export type DocumentType = 'proposal' | 'contract' | 'handover' | 'invoice_50' | 'invoice_100' | 'clientguide';
 
 export type DocumentStatus = 'draft' | 'pending_review' | 'approved' | 'sent' | 'deleted';
 
@@ -258,7 +258,8 @@ export const getDocumentName = (
     contract: 'Contract',
     handover: 'Handover',
     invoice_50: 'Invoice-50',
-    invoice_100: 'Invoice-100'
+    invoice_100: 'Invoice-100',
+    clientguide: 'ClientGuide'
   };
 
   return `${prefixes[documentType]}-${cleanName}-${dateStr}.pdf`;
