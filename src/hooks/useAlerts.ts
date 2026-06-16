@@ -366,28 +366,28 @@ export const useAlerts = () => {
     const newAlerts = alerts.filter(a => !notifiedAlerts.includes(a.id));
 
     if (newAlerts.length > 0) {
-      newAlerts.forEach(async (alert) => {
-        try {
-          // related emojis based on severity/type
-          const severityEmoji = alert.severity === 'CRITICAL' ? '🚨' : alert.severity === 'WARNING' ? '⚠️' : 'ℹ️';
-          const typeEmoji = 
-            alert.type === 'PAYMENT' ? '💰' : 
-            alert.type === 'DEADLINE' ? '📅' : 
-            alert.type === 'AI_NUDGE' ? '🔥' : 
-            alert.type === 'CLOSING' ? '🤝' : 
-            alert.type === 'OUTREACH' ? '📣' : '🛡️';
+      const currentTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
 
-          const currentTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
-          const message = `${severityEmoji} *${alert.title}* ${typeEmoji}\n⏰ ${currentTime}\n\n${alert.message}`;
-          
-          await fetch('/api/notify/telegram', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message }),
-          });
-        } catch (error) {
-          console.error('Failed to send telegram notification:', error);
-        }
+      const emojiFor = (alert: AppAlert) => {
+        const severityEmoji = alert.severity === 'CRITICAL' ? '🚨' : alert.severity === 'WARNING' ? '⚠️' : 'ℹ️';
+        const typeEmoji = 
+          alert.type === 'PAYMENT' ? '💰' : 
+          alert.type === 'DEADLINE' ? '📅' : 
+          alert.type === 'AI_NUDGE' ? '🔥' : 
+          alert.type === 'CLOSING' ? '🤝' : 
+          alert.type === 'OUTREACH' ? '📣' : '🛡️';
+        return `${severityEmoji} ${typeEmoji}`;
+      };
+
+      const lines = newAlerts.map(a => `${emojiFor(a)} *${a.title}*\n${a.message}`);
+      const message = `📋 *CRM Alert Digest — ${newAlerts.length} updates*\n⏰ ${currentTime}\n\n${lines.join('\n\n─────\n\n')}`;
+
+      fetch('/api/notify/telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message }),
+      }).catch((error) => {
+        console.error('Failed to send telegram notification:', error);
       });
       
       const updatedNotified = [...notifiedAlerts, ...newAlerts.map(a => a.id)];

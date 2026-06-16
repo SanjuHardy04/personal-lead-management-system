@@ -66,6 +66,16 @@ service cloud.firestore {
       // Users can always read their own profile (needed for AuthContext snapshot)
       allow read: if isOwner(userId) || isAdmin();
 
+      // ── Cold Calls Subcollection ──────────────────────────────────
+      match /coldCalls/{callId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
+      // ── Cold Call Targets Subcollection ──────────────────────────
+      match /coldCallTargets/{targetId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
       // ── FIX: Any authenticated user can create their OWN profile document ──
       // We only enforce that role/status are valid values.
       // This allows both new users (pending) and the bootstrap admin to register.

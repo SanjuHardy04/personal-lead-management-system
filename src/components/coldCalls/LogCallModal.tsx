@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X } from 'lucide-react';
+import { useColdCallsStore } from '../../store/coldCallsStore';
+import { CallOutcome } from '../../types/coldCalls';
+
+const outcomes: { value: CallOutcome; label: string }[] = [
+  { value: 'connected', label: 'Connected' },
+  { value: 'voicemail', label: 'Voicemail' },
+  { value: 'no_answer', label: 'No Answer' },
+  { value: 'follow_up', label: 'Follow Up' },
+  { value: 'not_interested', label: 'Not Interested' },
+];
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+}
+
+export const LogCallModal = ({ open, onClose }: Props) => {
+  const { addCall } = useColdCallsStore();
+  const [contactName, setContactName] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [outcome, setOutcome] = useState<CallOutcome>('no_answer');
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactName.trim() || !contactPhone.trim()) return;
+    setSaving(true);
+    setErrorMsg('');
+    try {
+      await addCall({
+        contactName: contactName.trim(),
+        contactPhone: contactPhone.trim(),
+        outcome,
+        notes: notes.trim() || undefined,
+      });
+      setContactName('');
+      setContactPhone('');
+      setOutcome('no_answer');
+      setNotes('');
+      onClose();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to save call');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
+          onClick={onClose}
+        >
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.95, opacity: 0 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-border-subtle bg-bg-card p-6"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-bold text-text-primary">Log Call</h3>
+              <button onClick={onClose} className="p-1 text-text-muted hover:text-text-primary transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs text-text-muted mb-1">Contact Name</label>
+                <input
+                  type="text"
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
+                  required
+                  className="w-full rounded-xl border border-border-subtle bg-bg-app px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                  placeholder="John Doe"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-text-muted mb-1">Phone Number</label>
+                <input
+                  type="tel"
+                  value={contactPhone}
+                  onChange={(e) => setContactPhone(e.target.value)}
+                  required
+                  className="w-full rounded-xl border border-border-subtle bg-bg-app px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                  placeholder="+91 98765 43210"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-text-muted mb-1">Outcome</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {outcomes.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      onClick={() => setOutcome(o.value)}
+                      className={`rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
+                        outcome === o.value
+                          ? 'border-accent bg-accent/10 text-accent'
+                          : 'border-border-subtle text-text-muted hover:border-accent/50'
+                      }`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs text-text-muted mb-1">Notes (optional)</label>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={3}
+                  className="w-full rounded-xl border border-border-subtle bg-bg-app px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent resize-none"
+                  placeholder="Any details..."
+                />
+              </div>
+              {errorMsg && (
+                <p className="text-xs text-danger text-center">{errorMsg}</p>
+              )}
+              <button
+                type="submit"
+                disabled={saving}
+                className="w-full rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent/90 transition-colors disabled:opacity-50"
+              >
+                {saving ? 'Saving...' : 'Log Call'}
+              </button>
+            </form>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};

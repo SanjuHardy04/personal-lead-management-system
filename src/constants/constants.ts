@@ -150,6 +150,7 @@ export const NAV_LINKS = [
   { label: "Projects", path: "/projects", icon: "FolderOpen" },
   { label: "Revenue", path: "/revenue", icon: "IndianRupee" },
   { label: "Analytics", path: "/analytics", icon: "BarChart2" },
+  { label: "Cold Calls", path: "/cold-calls", icon: "Phone" },
   { label: "Cities", path: "/cities", icon: "MapPin" },
   { label: "Referrals", path: "/referrals", icon: "Share2" },
   { label: "Waitlist", path: "/waitlist", icon: "Clock" },
