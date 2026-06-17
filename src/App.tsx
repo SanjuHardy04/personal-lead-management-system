@@ -29,6 +29,7 @@ const Waitlist = lazy(() => import('./pages/Waitlist').then(m => ({ default: m.W
 const Archive = lazy(() => import('./pages/Archive').then(m => ({ default: m.Archive })));
 const Alerts = lazy(() => import('./pages/Alerts').then(m => ({ default: m.Alerts })));
 const ColdCalls = lazy(() => import('./pages/ColdCalls').then(m => ({ default: m.ColdCalls })));
+const CallLogPage = lazy(() => import('./pages/CallLog').then(m => ({ default: m.CallLog })));
 const Calendar = lazy(() => import('./pages/Calendar').then(m => ({ default: m.Calendar })));
 const Settings = lazy(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
 const PortalsHub = lazy(() => import('./pages/PortalsHub').then(m => ({ default: m.PortalsHub })));
@@ -103,6 +104,7 @@ const AppContent = () => {
           <Route path="/archive" element={<Archive />} />
           <Route path="/alerts" element={<Alerts />} />
           <Route path="/cold-calls" element={<ColdCalls />} />
+          <Route path="/call-log" element={<CallLogPage />} />
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />

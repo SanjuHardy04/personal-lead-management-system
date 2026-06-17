@@ -151,6 +151,9 @@ export interface OwnerConfig {
   revisionRoundsFree: number;
   projectBufferDays: number;
   googleMeetLink?: string;
+  revenueGoal: number;
+  revenueGoalDeadline: string;
+  monthlyCallTarget: number;
 }
 
 export interface CityMarket {

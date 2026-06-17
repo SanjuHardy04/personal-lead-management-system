@@ -1,70 +1,143 @@
-import { useMemo } from 'react';
-import { startOfWeek, addDays, format, parseISO } from 'date-fns';
-import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { useState, useMemo } from 'react';
+import {
+  startOfMonth,
+  endOfMonth,
+  startOfDay,
+  addDays,
+  subMonths,
+  format,
+  parseISO,
+  getDaysInMonth,
+} from 'date-fns';
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  ResponsiveContainer,
+} from 'recharts';
 import { useColdCallsStore } from '../../store/coldCallsStore';
-import { CallOutcome } from '../../types/coldCalls';
 
-const palette: Record<CallOutcome, string> = {
-  connected: '#22c55e',
-  voicemail: '#eab308',
-  no_answer: '#f97316',
-  follow_up: '#3b82f6',
-  not_interested: '#ef4444',
-};
-
-const outcomeLabels: Record<CallOutcome, string> = {
-  connected: 'Connected',
-  voicemail: 'Voicemail',
-  no_answer: 'No Answer',
-  follow_up: 'Follow Up',
-  not_interested: 'Not Interested',
-};
+type Tab = 'monthly' | '6month';
 
 export const WeeklyChart = () => {
-  const { calls } = useColdCallsStore();
+  const { calls, targets } = useColdCallsStore();
+  const [tab, setTab] = useState<Tab>('monthly');
 
-  const data = useMemo(() => {
-    const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
-    const days = Array.from({ length: 7 }, (_, i) => {
-      const date = addDays(weekStart, i);
+  const monthlyData = useMemo(() => {
+    const now = new Date();
+    const monthStart = startOfMonth(now);
+    const daysInMonth = getDaysInMonth(now);
+
+    return Array.from({ length: daysInMonth }, (_, i) => {
+      const date = addDays(monthStart, i);
       const key = format(date, 'yyyy-MM-dd');
-      const dayCalls = calls.filter((c) => {
-        const ct = format(parseISO(c.timestamp), 'yyyy-MM-dd');
-        return ct === key;
-      });
-      const outcomes: Record<string, number> = {};
-      for (const c of dayCalls) {
-        outcomes[c.outcome] = (outcomes[c.outcome] || 0) + 1;
-      }
+      const count = calls.filter(
+        (c) => format(parseISO(c.timestamp), 'yyyy-MM-dd') === key
+      ).length;
       return {
-        day: format(date, 'EEE'),
-        ...outcomes,
+        day: format(date, 'd'),
+        calls: count,
+        target: targets.daily,
       };
     });
-    return days;
-  }, [calls]);
+  }, [calls, targets.daily]);
 
-  const outcomes = ['connected', 'voicemail', 'no_answer', 'follow_up', 'not_interested'] as CallOutcome[];
+  const sixMonthData = useMemo(() => {
+    const now = new Date();
+    return Array.from({ length: 6 }, (_, i) => {
+      const month = subMonths(now, 5 - i);
+      const key = format(month, 'yyyy-MM');
+      const count = calls.filter(
+        (c) => format(parseISO(c.timestamp), 'yyyy-MM') === key
+      ).length;
+      return {
+        day: format(month, 'MMM'),
+        calls: count,
+        target: targets.monthly,
+      };
+    });
+  }, [calls, targets.monthly]);
+
+  const data = tab === 'monthly' ? monthlyData : sixMonthData;
 
   return (
     <div className="rounded-2xl border border-border-subtle bg-bg-card p-6">
-      <h3 className="text-lg font-bold text-text-primary mb-4">Weekly Overview</h3>
-      <ResponsiveContainer width="100%" height={250}>
-        <BarChart data={data}>
-          <XAxis dataKey="day" tick={{ fill: '#8b8fa3', fontSize: 12 }} axisLine={false} tickLine={false} />
-          <Tooltip
-            contentStyle={{
-              background: '#1a1d2e',
-              border: '1px solid #2a2d3e',
-              borderRadius: 12,
-              fontSize: 12,
-            }}
-          />
-          {outcomes.map((o) => (
-            <Bar key={o} dataKey={o} stackId="a" fill={palette[o]} radius={[2, 2, 0, 0]} name={outcomeLabels[o]} />
-          ))}
-        </BarChart>
-      </ResponsiveContainer>
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-bold text-text-primary">Call Trends</h3>
+        <div className="flex rounded-lg border border-border-subtle overflow-hidden">
+          <button
+            onClick={() => setTab('monthly')}
+            className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+              tab === 'monthly'
+                ? 'bg-accent text-white'
+                : 'text-text-muted hover:text-text-primary'
+            }`}
+          >
+            Monthly
+          </button>
+          <button
+            onClick={() => setTab('6month')}
+            className={`px-3 py-1.5 text-xs font-medium transition-colors ${
+              tab === '6month'
+                ? 'bg-accent text-white'
+                : 'text-text-muted hover:text-text-primary'
+            }`}
+          >
+            6-Month
+          </button>
+        </div>
+      </div>
+      <div className="h-[250px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
+            <CartesianGrid
+              strokeDasharray="3 3"
+              vertical={false}
+              stroke="rgba(255,255,255,0.05)"
+            />
+            <XAxis
+              dataKey="day"
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: '#64748b', fontSize: 10 }}
+              interval={tab === 'monthly' ? 4 : 0}
+            />
+            <YAxis
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: '#64748b', fontSize: 10 }}
+            />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: '#1a1d27',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '8px',
+              }}
+            />
+            <Line
+              type="monotone"
+              dataKey="calls"
+              stroke="#3b82f6"
+              strokeWidth={3}
+              dot={{ fill: '#3b82f6', strokeWidth: 2, r: 4 }}
+              activeDot={{ r: 6 }}
+              name="Calls"
+            />
+            <Line
+              type="monotone"
+              dataKey="target"
+              stroke="#64748b"
+              strokeWidth={2}
+              strokeDasharray="5 5"
+              dot={false}
+              name="Target"
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 };

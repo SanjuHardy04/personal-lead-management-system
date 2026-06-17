@@ -1,4 +1,4 @@
-export type CallOutcome = 'connected' | 'voicemail' | 'no_answer' | 'follow_up' | 'not_interested';
+export type CallOutcome = 'connected' | 'no_answer' | 'follow_up' | 'not_interested';
 
 export interface ColdCall {
   id: string;

@@ -18,6 +18,9 @@ export const OWNER_CONFIG = {
   revisionRoundsFree: 2,
   projectBufferDays: 3,
   googleMeetLink: "",
+  revenueGoal: 300000,
+  revenueGoalDeadline: "",
+  monthlyCallTarget: 1800,
 };
 
 export const STAGES: Stage[] = [
@@ -151,6 +154,7 @@ export const NAV_LINKS = [
   { label: "Revenue", path: "/revenue", icon: "IndianRupee" },
   { label: "Analytics", path: "/analytics", icon: "BarChart2" },
   { label: "Cold Calls", path: "/cold-calls", icon: "Phone" },
+  { label: "Call Log", path: "/call-log", icon: "PhoneCall" },
   { label: "Cities", path: "/cities", icon: "MapPin" },
   { label: "Referrals", path: "/referrals", icon: "Share2" },
   { label: "Waitlist", path: "/waitlist", icon: "Clock" },

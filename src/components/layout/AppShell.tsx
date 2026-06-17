@@ -3,6 +3,7 @@ import React, { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { GoalCountdownBar } from './GoalCountdownBar';
 import { useUIStore } from '../../store/uiStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useLeadsStore } from '../../store/leadsStore';
@@ -38,6 +39,7 @@ export const AppShell: React.FC = () => {
       >
         <Header />
         <main className="mt-16 p-4 md:p-6">
+          <GoalCountdownBar />
           <Outlet />
         </main>
       </div>

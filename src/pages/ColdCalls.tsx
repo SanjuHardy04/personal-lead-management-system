@@ -1,25 +1,62 @@
-import { useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
+import { Plus, Flame } from 'lucide-react';
 import { PageWrapper } from '../components/layout/PageWrapper';
 import { useColdCallsStore } from '../store/coldCallsStore';
-import { TodaysMission } from '../components/coldCalls/TodaysMission';
+import { useColdCallLeadsStore } from '../store/coldCallLeadsStore';
+import { QueueStats } from '../components/coldCalls/QueueStats';
+import { TodaysQueue } from '../components/coldCalls/TodaysQueue';
 import { StatsCards } from '../components/coldCalls/StatsCards';
-import { CallLog } from '../components/coldCalls/CallLog';
 import { WeeklyChart } from '../components/coldCalls/WeeklyChart';
 import { TargetSettings } from '../components/coldCalls/TargetSettings';
-import { MasteryProgress } from '../components/coldCalls/MasteryProgress';
 import { LogCallModal } from '../components/coldCalls/LogCallModal';
+import { ColdCallLead } from '../types/coldCallLeads';
+import { startOfDay, parseISO } from 'date-fns';
 
 export const ColdCalls = () => {
-  const { subscribe, unsubscribe, loading } = useColdCallsStore();
+  const { loading: callsLoading, calls, targets } = useColdCallsStore();
+  const { subscribe: subLeads, unsubscribe_all: unsubLeads, loading: leadsLoading } = useColdCallLeadsStore();
   const [modalOpen, setModalOpen] = useState(false);
+  const [callLead, setCallLead] = useState<ColdCallLead | null>(null);
 
   useEffect(() => {
-    subscribe();
-    return () => unsubscribe();
-  }, [subscribe, unsubscribe]);
+    subLeads();
+    return () => {
+      unsubLeads();
+    };
+  }, [subLeads, unsubLeads]);
 
-  if (loading) {
+  const streak = useMemo(() => {
+    let days = 0;
+    const now = new Date();
+    for (let i = 0; i < 365; i++) {
+      const day = new Date(now);
+      day.setDate(day.getDate() - i);
+      const dayStart = startOfDay(day);
+      const dayEnd = startOfDay(new Date(day.getTime() + 86400000));
+      const count = calls.filter((c) => {
+        const t = parseISO(c.timestamp);
+        return t >= dayStart && t < dayEnd;
+      }).length;
+      if (count >= targets.daily) {
+        days++;
+      } else {
+        break;
+      }
+    }
+    return days;
+  }, [calls, targets.daily]);
+
+  const handleCallLead = useCallback((lead: ColdCallLead) => {
+    setCallLead(lead);
+    setModalOpen(true);
+  }, []);
+
+  const handleCloseModal = useCallback(() => {
+    setModalOpen(false);
+    setCallLead(null);
+  }, []);
+
+  if (callsLoading || leadsLoading) {
     return (
       <PageWrapper title="Cold Calls">
         <div className="flex items-center justify-center min-h-[400px]">
@@ -43,19 +80,37 @@ export const ColdCalls = () => {
       </div>
 
       <div className="space-y-6">
-        <TodaysMission />
-        <MasteryProgress />
+        <TargetSettings />
+
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div className="sm:col-span-3">
+            <QueueStats />
+          </div>
+          <div className="rounded-2xl border border-border-subtle bg-bg-card p-4 flex items-center gap-4">
+            <div className="h-10 w-10 rounded-xl bg-orange-500/10 flex items-center justify-center shrink-0">
+              <Flame className="text-orange-500" size={20} />
+            </div>
+            <div>
+              <p className="text-xs text-text-muted">Streak</p>
+              <p className="text-xl font-bold text-text-primary">
+                {streak} <span className="text-xs font-normal text-text-muted">days</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <TodaysQueue onCallLead={handleCallLead} />
         <StatsCards />
         <WeeklyChart />
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2">
-            <CallLog />
-          </div>
-          <TargetSettings />
-        </div>
       </div>
 
-      <LogCallModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      <LogCallModal
+        open={modalOpen}
+        onClose={handleCloseModal}
+        leadId={callLead?.id}
+        leadName={callLead?.name}
+        leadPhone={callLead?.phone}
+      />
     </PageWrapper>
   );
 };

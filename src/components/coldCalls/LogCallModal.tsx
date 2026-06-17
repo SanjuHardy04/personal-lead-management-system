@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useColdCallsStore } from '../../store/coldCallsStore';
+import { useColdCallLeadsStore } from '../../store/coldCallLeadsStore';
 import { CallOutcome } from '../../types/coldCalls';
 
 const outcomes: { value: CallOutcome; label: string }[] = [
   { value: 'connected', label: 'Connected' },
-  { value: 'voicemail', label: 'Voicemail' },
   { value: 'no_answer', label: 'No Answer' },
   { value: 'follow_up', label: 'Follow Up' },
   { value: 'not_interested', label: 'Not Interested' },
@@ -15,17 +15,26 @@ const outcomes: { value: CallOutcome; label: string }[] = [
 interface Props {
   open: boolean;
   onClose: () => void;
+  leadId?: string;
+  leadName?: string;
+  leadPhone?: string;
 }
 
-export const LogCallModal = ({ open, onClose }: Props) => {
+export const LogCallModal = ({ open, onClose, leadId, leadName, leadPhone }: Props) => {
   const { addCall } = useColdCallsStore();
-  const [contactName, setContactName] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
+  const { markLead } = useColdCallLeadsStore();
+  const [contactName, setContactName] = useState(leadName || '');
+  const [contactPhone, setContactPhone] = useState(leadPhone || '');
   const [outcome, setOutcome] = useState<CallOutcome>('no_answer');
   const [durationMin, setDurationMin] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (open && leadName) setContactName(leadName);
+    if (open && leadPhone) setContactPhone(leadPhone);
+  }, [open, leadName, leadPhone]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,13 +42,17 @@ export const LogCallModal = ({ open, onClose }: Props) => {
     setSaving(true);
     setErrorMsg('');
     try {
+      const duration = durationMin ? Math.round(Number(durationMin)) : undefined;
       await addCall({
         contactName: contactName.trim(),
         contactPhone: contactPhone.trim(),
         outcome,
-        duration: durationMin ? Math.round(Number(durationMin)) : undefined,
+        duration,
         notes: notes.trim() || undefined,
       });
+      if (leadId) {
+        await markLead(leadId, outcome, duration);
+      }
       setContactName('');
       setContactPhone('');
       setOutcome('no_answer');

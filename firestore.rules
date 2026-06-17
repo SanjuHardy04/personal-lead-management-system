@@ -76,6 +76,11 @@ service cloud.firestore {
         allow read, write: if isOwner(userId) || isAdmin();
       }
 
+      // ── Cold Call Leads Subcollection ───────────────────────────
+      match /coldCallLeads/{leadId} {
+        allow read, write: if isOwner(userId) || isAdmin();
+      }
+
       // ── FIX: Any authenticated user can create their OWN profile document ──
       // We only enforce that role/status are valid values.
       // This allows both new users (pending) and the bootstrap admin to register.

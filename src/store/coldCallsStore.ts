@@ -10,10 +10,10 @@ import {
   updateDoc,
   deleteDoc,
   doc,
-  setDoc,
   Timestamp,
 } from 'firebase/firestore';
 import { auth } from '../lib/firebase';
+import { useSettingsStore } from './settingsStore';
 
 interface ColdCallsState {
   calls: ColdCall[];
@@ -21,30 +21,41 @@ interface ColdCallsState {
   loading: boolean;
   error: string | null;
   unsubscribeCalls: (() => void) | null;
-  unsubscribeTargets: (() => void) | null;
 
   subscribe: () => void;
   unsubscribe: () => void;
   addCall: (call: Omit<ColdCall, 'id' | 'timestamp'>) => Promise<string>;
   updateCall: (id: string, data: Partial<ColdCall>) => Promise<void>;
   deleteCall: (id: string) => Promise<void>;
-  updateTargets: (targets: ColdCallTargets) => Promise<void>;
+}
+
+function computeTargets(): ColdCallTargets {
+  const monthly = useSettingsStore.getState().owner.monthlyCallTarget || 1800;
+  return {
+    daily: Math.round(monthly / 30),
+    weekly: Math.round(monthly / 4),
+    monthly,
+  };
 }
 
 export const useColdCallsStore = create<ColdCallsState>((set, get) => ({
   calls: [],
-  targets: { daily: 60, weekly: 375, monthly: 1500 },
-  loading: true,
+  targets: computeTargets(),
+  loading: false,
   error: null,
   unsubscribeCalls: null,
-  unsubscribeTargets: null,
 
   subscribe: () => {
+    const { unsubscribeCalls } = get();
+    if (unsubscribeCalls) return;
+
     const uid = auth.currentUser?.uid;
     if (!uid) {
       set({ loading: false });
       return;
     }
+
+    set({ targets: computeTargets() });
 
     const callsQuery = query(
       collection(db, 'users', uid, 'coldCalls'),
@@ -66,27 +77,12 @@ export const useColdCallsStore = create<ColdCallsState>((set, get) => ({
       }
     );
 
-    const targetDoc = doc(db, 'users', uid, 'coldCallTargets', 'current');
-    const unsubTargets = onSnapshot(
-      targetDoc,
-      (snapshot) => {
-        if (snapshot.exists()) {
-          set({ targets: snapshot.data() as ColdCallTargets });
-        }
-      },
-      (err) => {
-        try { handleFirestoreError(err, OperationType.GET, 'coldCallTargets'); } catch {}
-        set({ loading: false });
-      }
-    );
-
-    set({ unsubscribeCalls: unsubCalls, unsubscribeTargets: unsubTargets });
+    set({ unsubscribeCalls: unsubCalls, loading: false });
   },
 
   unsubscribe: () => {
     get().unsubscribeCalls?.();
-    get().unsubscribeTargets?.();
-    set({ unsubscribeCalls: null, unsubscribeTargets: null });
+    set({ unsubscribeCalls: null });
   },
 
   addCall: async (call) => {
@@ -115,11 +111,5 @@ export const useColdCallsStore = create<ColdCallsState>((set, get) => ({
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('Not authenticated');
     await deleteDoc(doc(db, 'users', uid, 'coldCalls', id));
-  },
-
-  updateTargets: async (targets) => {
-    const uid = auth.currentUser?.uid;
-    if (!uid) throw new Error('Not authenticated');
-    await setDoc(doc(db, 'users', uid, 'coldCallTargets', 'current'), targets, { merge: true });
   },
 }));

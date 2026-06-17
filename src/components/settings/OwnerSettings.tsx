@@ -5,7 +5,7 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { Input } from '../ui/Input';
 import { Button } from '../ui/Button';
 import toast from 'react-hot-toast';
-import { Video } from 'lucide-react';
+import { Video, Phone } from 'lucide-react';
 
 export const OwnerSettings: React.FC = () => {
   const { owner, updateOwner, saveAllToFirestore } = useSettingsStore();
@@ -58,6 +58,27 @@ export const OwnerSettings: React.FC = () => {
           placeholder="https://meet.google.com/abc-defg-hij"
           {...register('googleMeetLink')}
         />
+      </div>
+
+      <div className="p-4 bg-blue-500/5 rounded-2xl border border-blue-500/20 space-y-4">
+        <div className="flex items-center gap-2 text-blue-400">
+          <Phone size={18} />
+          <h3 className="font-bold text-sm uppercase tracking-widest">Revenue Goal</h3>
+        </div>
+        <p className="text-xs text-text-muted">Shows a live countdown bar at the top of every page tracking your earnings against target.</p>
+        <div className="grid grid-cols-2 gap-6">
+          <Input label="Target Amount (₹)" type="number" {...register('revenueGoal', { valueAsNumber: true })} />
+          <Input label="Deadline Date" type="date" {...register('revenueGoalDeadline')} />
+        </div>
+      </div>
+
+      <div className="p-4 bg-orange-500/5 rounded-2xl border border-orange-500/20 space-y-4">
+        <div className="flex items-center gap-2 text-orange-400">
+          <Phone size={18} />
+          <h3 className="font-bold text-sm uppercase tracking-widest">Cold Call Targets</h3>
+        </div>
+        <p className="text-xs text-text-muted">Set monthly target. Daily and weekly auto-calculate from this. Resets on 1st of each month.</p>
+        <Input label="Monthly Call Target" type="number" {...register('monthlyCallTarget', { valueAsNumber: true })} />
       </div>
 
       <Button type="submit">Save Changes</Button>

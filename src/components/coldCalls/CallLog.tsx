@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { PhoneCall, Voicemail, XCircle, ArrowRight, PhoneOff, Trash2 } from 'lucide-react';
+import { PhoneCall, XCircle, ArrowRight, PhoneOff, Trash2 } from 'lucide-react';
 import { useColdCallsStore } from '../../store/coldCallsStore';
 import { CallOutcome } from '../../types/coldCalls';
 import { format, parseISO } from 'date-fns';
 
 const outcomeConfig: Record<CallOutcome, { icon: typeof PhoneCall; color: string; label: string }> = {
   connected: { icon: PhoneCall, color: 'text-green-500', label: 'Connected' },
-  voicemail: { icon: Voicemail, color: 'text-yellow-500', label: 'Voicemail' },
   no_answer: { icon: PhoneOff, color: 'text-orange-500', label: 'No Answer' },
   follow_up: { icon: ArrowRight, color: 'text-blue-500', label: 'Follow Up' },
   not_interested: { icon: XCircle, color: 'text-red-500', label: 'Not Interested' },

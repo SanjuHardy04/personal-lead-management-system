@@ -15,6 +15,7 @@
     "@tanstack/react-table": "^8.21.3",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
+    "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "dompurify": "^3.4.10",
@@ -43,6 +44,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.2",
+    "@types/canvas-confetti": "^1.9.0",
     "@types/express": "^4.17.25",
     "@types/node": "^22.19.15",
     "@types/react": "^19.2.14",
