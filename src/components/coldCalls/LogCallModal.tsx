@@ -42,13 +42,13 @@ export const LogCallModal = ({ open, onClose, leadId, leadName, leadPhone }: Pro
     setSaving(true);
     setErrorMsg('');
     try {
-      const duration = durationMin ? Math.round(Number(durationMin)) : undefined;
+      const duration = durationMin ? Math.round(Number(durationMin)) : null;
       await addCall({
         contactName: contactName.trim(),
         contactPhone: contactPhone.trim(),
         outcome,
         duration,
-        notes: notes.trim() || undefined,
+        notes: notes.trim() || null,
       });
       if (leadId) {
         await markLead(leadId, outcome, duration);

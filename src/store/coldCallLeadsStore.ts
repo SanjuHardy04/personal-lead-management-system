@@ -8,14 +8,13 @@ import {
   onSnapshot,
   addDoc,
   updateDoc,
+  deleteDoc,
   doc,
   Timestamp,
   writeBatch,
 } from 'firebase/firestore';
 import { auth } from '../lib/firebase';
-
-const QUEUE_SIZE = 50;
-const FRESH_RATIO = 0.7;
+import { useColdCallsStore } from './coldCallsStore';
 
 function getTodayKey(): string {
   const d = new Date();
@@ -42,6 +41,7 @@ interface ColdCallLeadsState {
   addLead: (data: { name: string; phone: string; city: string }) => Promise<string>;
   bulkImport: (rows: { name: string; phone: string; city: string }[]) => Promise<void>;
   markLead: (id: string, outcome: string, duration?: number) => Promise<void>;
+  deleteLead: (id: string) => Promise<void>;
   generateDailyQueue: () => void;
   getPendingLeadsCount: () => number;
   getTodayCompletedCount: () => number;
@@ -155,38 +155,56 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
     });
   },
 
+  deleteLead: async (id) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) throw new Error('Not authenticated');
+    await deleteDoc(doc(db, 'users', uid, 'coldCallLeads', id));
+  },
+
   generateDailyQueue: () => {
-    const todayKey = getTodayKey();
-    const stored = localStorage.getItem(`coldcall_queue_${todayKey}`);
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          set({ dailyQueue: parsed, todayKey });
-          return;
-        }
-      } catch {}
+    const now = getTodayKey();
+    const leads = get().leads;
+    const prevKey = get().todayKey;
+    const prevQueue = get().dailyQueue;
+
+    const dailyTarget = useColdCallsStore.getState().targets.daily || 25;
+
+    let queue: string[] = [];
+
+    if (prevQueue.length === 0 || now !== prevKey) {
+      // New day: carryover + fresh + retry
+      const carryover = prevQueue.length > 0 && now !== prevKey
+        ? leads
+            .filter((l) => prevQueue.includes(l.id) && (l.status === 'pending' || l.status === 'retry'))
+            .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id))
+            .map((l) => l.id)
+        : [];
+
+      const inQueue = new Set(carryover);
+
+      const fresh = leads
+        .filter((l) => l.status === 'pending' && !inQueue.has(l.id))
+        .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id))
+        .slice(0, dailyTarget)
+        .map((l) => l.id);
+
+      const retry = leads
+        .filter((l) => l.status === 'retry' && !inQueue.has(l.id))
+        .sort((a, b) => (a.lastCall || '').localeCompare(b.lastCall || ''))
+        .map((l) => l.id);
+
+      queue = [...carryover, ...fresh, ...retry];
+    } else {
+      // Same day: merge new leads into existing queue
+      const existingIds = new Set(prevQueue);
+      const newLeads = leads
+        .filter((l) => !existingIds.has(l.id) && (l.status === 'pending' || l.status === 'retry'))
+        .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id))
+        .map((l) => l.id);
+      queue = [...prevQueue, ...newLeads];
     }
 
-    const leads = get().leads;
-    const pending = leads
-      .filter((l) => l.status === 'pending')
-      .sort((a, b) => a.addedAt.localeCompare(b.addedAt));
-    const retry = leads
-      .filter((l) => l.status === 'retry')
-      .sort((a, b) => (a.lastCall || '').localeCompare(b.lastCall || ''));
-
-    const freshCount = Math.min(Math.ceil(QUEUE_SIZE * FRESH_RATIO), pending.length);
-    const retryCount = Math.min(QUEUE_SIZE - freshCount, retry.length);
-    const extraFresh = QUEUE_SIZE - freshCount - retryCount;
-
-    const queue = [
-      ...pending.slice(0, freshCount + extraFresh).map((l) => l.id),
-      ...retry.slice(0, retryCount).map((l) => l.id),
-    ];
-
-    set({ dailyQueue: queue, todayKey });
-    localStorage.setItem(`coldcall_queue_${todayKey}`, JSON.stringify(queue));
+    set({ dailyQueue: queue, todayKey: now });
   },
 
   getPendingLeadsCount: () => {

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Phone, PhoneOff, CheckCircle2, Play, Upload, UserPlus } from 'lucide-react';
+import { Phone, PhoneOff, CheckCircle2, Play, Upload, UserPlus, Trash2 } from 'lucide-react';
 import { useColdCallLeadsStore } from '../../store/coldCallLeadsStore';
 import { ColdCallLead } from '../../types/coldCallLeads';
 import { BulkImportModal } from './BulkImportModal';
@@ -15,7 +15,7 @@ const statusIcon = (status: string) => {
 };
 
 export const TodaysQueue = ({ onCallLead }: Props) => {
-  const { leads, dailyQueue, addLead } = useColdCallLeadsStore();
+  const { leads, dailyQueue, addLead, deleteLead } = useColdCallLeadsStore();
   const [importOpen, setImportOpen] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [addName, setAddName] = useState('');
@@ -125,7 +125,7 @@ export const TodaysQueue = ({ onCallLead }: Props) => {
                 <th className="text-left pb-2 font-medium text-xs hidden md:table-cell">City</th>
                 <th className="text-left pb-2 font-medium text-xs">Status</th>
                 <th className="text-left pb-2 font-medium text-xs hidden sm:table-cell">Calls</th>
-                <th className="text-right pb-2 font-medium text-xs">Call</th>
+                <th className="text-right pb-2 font-medium text-xs">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -156,7 +156,7 @@ export const TodaysQueue = ({ onCallLead }: Props) => {
                     <td className="py-2.5 text-text-muted text-xs hidden sm:table-cell">
                       {lead.callCount > 0 ? `${lead.callCount} (${lead.totalDuration}m)` : '-'}
                     </td>
-                    <td className="py-2.5 text-right">
+                    <td className="py-2.5 text-right flex items-center justify-end gap-1">
                       {canCall && (
                         <button
                           onClick={() => onCallLead(lead)}
@@ -166,6 +166,17 @@ export const TodaysQueue = ({ onCallLead }: Props) => {
                           <Phone size={14} />
                         </button>
                       )}
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Delete ${lead.name} from queue?`)) {
+                            deleteLead(lead.id);
+                          }
+                        }}
+                        className="p-1.5 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                        title={`Delete ${lead.name}`}
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </td>
                   </tr>
                 );
