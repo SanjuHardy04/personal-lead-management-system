@@ -119,6 +119,7 @@ export const TodaysQueue = ({ onCallLead }: Props) => {
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-bg-card">
               <tr className="text-text-muted border-b border-border-subtle">
+                <th className="text-left pb-2 font-medium text-xs w-6">#</th>
                 <th className="text-left pb-2 font-medium text-xs w-8"></th>
                 <th className="text-left pb-2 font-medium text-xs">Name</th>
                 <th className="text-left pb-2 font-medium text-xs hidden sm:table-cell">Phone</th>
@@ -131,15 +132,16 @@ export const TodaysQueue = ({ onCallLead }: Props) => {
             <tbody>
               {queueLeads.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-text-muted text-xs">
+                  <td colSpan={8} className="py-8 text-center text-text-muted text-xs">
                     No leads in queue. Import or add leads first.
                   </td>
                 </tr>
               )}
-              {queueLeads.map((lead) => {
+              {queueLeads.map((lead, idx) => {
                 const canCall = lead.status === 'pending' || lead.status === 'retry';
                 return (
                   <tr key={lead.id} className="border-b border-border-subtle last:border-0">
+                    <td className="py-2.5 text-text-muted text-xs">{idx + 1}</td>
                     <td className="py-2.5">{statusIcon(lead.status)}</td>
                     <td className="py-2.5 text-text-primary text-sm">{lead.name}</td>
                     <td className="py-2.5 text-text-muted text-xs hidden sm:table-cell">{lead.phone}</td>
