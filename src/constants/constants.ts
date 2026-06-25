@@ -154,6 +154,7 @@ export const NAV_LINKS = [
   { label: "Revenue", path: "/revenue", icon: "IndianRupee" },
   { label: "Analytics", path: "/analytics", icon: "BarChart2" },
   { label: "Cold Calls", path: "/cold-calls", icon: "Phone" },
+  { label: "Cold Leads", path: "/cold-call-leads", icon: "Users" },
   { label: "Call Log", path: "/call-log", icon: "PhoneCall" },
   { label: "Cities", path: "/cities", icon: "MapPin" },
   { label: "Referrals", path: "/referrals", icon: "Share2" },
