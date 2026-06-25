@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { Search, Trash2 } from 'lucide-react';
+import { Search, Trash2, AlertTriangle, CalendarClock } from 'lucide-react';
 import { PageWrapper } from '../components/layout/PageWrapper';
 import { useColdCallLeadsStore } from '../store/coldCallLeadsStore';
+import { useColdCallsStore } from '../store/coldCallsStore';
 import { ColdCallLeadStatus } from '../types/coldCallLeads';
 
 const statusConfig: Record<ColdCallLeadStatus, { color: string; label: string }> = {
@@ -15,6 +16,7 @@ const statuses = Object.keys(statusConfig) as ColdCallLeadStatus[];
 
 export const ColdCallLeads = () => {
   const { leads, subscribe, unsubscribe_all, deleteLead, loading } = useColdCallLeadsStore();
+  const dailyTarget = useColdCallsStore((s) => s.targets.daily || 25);
   const [deleting, setDeleting] = useState<Set<string>>(new Set());
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
@@ -26,7 +28,14 @@ export const ColdCallLeads = () => {
     return () => unsubscribe_all();
   }, [subscribe, unsubscribe_all]);
 
-  const filtered = leads.filter((l) => {
+  const activeLeads = leads.filter((l) => l.status === 'pending' || l.status === 'retry');
+  const totalDays = dailyTarget > 0 ? Math.floor(activeLeads.length / dailyTarget) : 0;
+
+  const sorted = [...leads].sort((a, b) =>
+    (a.addedAt || '').localeCompare(b.addedAt || '') || a.id.localeCompare(b.id)
+  );
+
+  const filtered = sorted.filter((l) => {
     const matchSearch = !search ||
       l.name.toLowerCase().includes(search.toLowerCase()) ||
       l.phone.includes(search);
@@ -103,7 +112,60 @@ export const ColdCallLeads = () => {
 
   return (
     <PageWrapper title="Cold Call Leads">
-      <p className="text-sm text-text-muted mb-6">All leads in the cold call pool</p>
+      {/* Pool Overview */}
+      <div className="rounded-2xl border border-border-subtle bg-bg-card p-5 mb-5">
+        <div className="flex items-center gap-2 mb-3">
+          <CalendarClock size={16} className="text-accent" />
+          <h3 className="text-sm font-bold text-text-primary">Pool Overview</h3>
+        </div>
+
+        <div className="grid grid-cols-3 gap-4 mb-3">
+          <div>
+            <p className="text-[10px] uppercase tracking-wider text-text-muted mb-0.5">Total Active</p>
+            <p className="text-lg font-bold text-text-primary">{activeLeads.length}</p>
+          </div>
+          <div>
+            <p className="text-[10px] uppercase tracking-wider text-text-muted mb-0.5">Daily Target</p>
+            <p className="text-lg font-bold text-text-primary">{dailyTarget}</p>
+          </div>
+          <div>
+            <p className="text-[10px] uppercase tracking-wider text-text-muted mb-0.5">Days Remaining</p>
+            <p className={`text-lg font-bold ${totalDays <= 5 ? 'text-danger' : totalDays <= 10 ? 'text-yellow-500' : 'text-text-primary'}`}>
+              {totalDays}
+            </p>
+          </div>
+        </div>
+
+        {/* Progress bar */}
+        <div className="w-full h-2 rounded-full bg-bg-hover mb-3 overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              totalDays <= 5 ? 'bg-danger' : totalDays <= 10 ? 'bg-yellow-500' : 'bg-accent'
+            }`}
+            style={{ width: `${Math.min(100, (totalDays / 30) * 100)}%` }}
+          />
+        </div>
+        <p className="text-[10px] text-text-muted">{totalDays} / 30 days</p>
+
+        {/* Warnings */}
+        {totalDays <= 5 && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-danger/10 px-3 py-2">
+            <AlertTriangle size={14} className="text-danger shrink-0" />
+            <p className="text-xs text-danger font-medium">
+              Only {totalDays} day{totalDays !== 1 ? 's' : ''} of leads remaining!
+              Bulk import more leads to avoid running out.
+            </p>
+          </div>
+        )}
+        {totalDays > 5 && totalDays <= 10 && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-yellow-500/10 px-3 py-2">
+            <AlertTriangle size={14} className="text-yellow-500 shrink-0" />
+            <p className="text-xs text-yellow-600 font-medium">
+              Only {totalDays} day{totalDays !== 1 ? 's' : ''} of leads left. Consider importing more soon.
+            </p>
+          </div>
+        )}
+      </div>
 
       <div className="rounded-2xl border border-border-subtle bg-bg-card">
         <div className="p-4 border-b border-border-subtle flex flex-col sm:flex-row gap-3">
