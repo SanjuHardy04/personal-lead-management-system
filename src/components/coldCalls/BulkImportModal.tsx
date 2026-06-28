@@ -1,6 +1,6 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Upload, FileText } from 'lucide-react';
+import { X, Upload, FileText, AlertTriangle } from 'lucide-react';
 import { useColdCallLeadsStore } from '../../store/coldCallLeadsStore';
 
 interface Props {
@@ -9,11 +9,21 @@ interface Props {
 }
 
 export const BulkImportModal = ({ open, onClose }: Props) => {
-  const { bulkImport } = useColdCallLeadsStore();
+  const { leads, bulkImport } = useColdCallLeadsStore();
   const fileRef = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<{ name: string; phone: string; city: string }[]>([]);
   const [importing, setImporting] = useState(false);
   const [done, setDone] = useState(false);
+  const [importedCount, setImportedCount] = useState(0);
+  const [duplicateCount, setDuplicateCount] = useState(0);
+
+  const existingPhones = useMemo(() => new Set(leads.map((l) => l.phone.trim())), [leads]);
+
+  const { newRows, dupCount } = useMemo(() => {
+    const dupes = rows.filter((r) => existingPhones.has(r.phone.trim()));
+    const newLeads = rows.filter((r) => !existingPhones.has(r.phone.trim()));
+    return { newRows: newLeads, dupCount: dupes.length };
+  }, [rows, existingPhones]);
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -34,15 +44,20 @@ export const BulkImportModal = ({ open, onClose }: Props) => {
         }
       }
       setRows(parsed);
+      setImportedCount(0);
+      setDuplicateCount(0);
+      setDone(false);
     };
     reader.readAsText(file);
   };
 
   const handleImport = async () => {
-    if (rows.length === 0) return;
+    if (newRows.length === 0) return;
     setImporting(true);
     try {
-      await bulkImport(rows);
+      await bulkImport(newRows);
+      setImportedCount(newRows.length);
+      setDuplicateCount(dupCount);
       setDone(true);
     } catch {} finally {
       setImporting(false);
@@ -52,6 +67,8 @@ export const BulkImportModal = ({ open, onClose }: Props) => {
   const reset = () => {
     setRows([]);
     setDone(false);
+    setImportedCount(0);
+    setDuplicateCount(0);
     if (fileRef.current) fileRef.current.value = '';
   };
 
@@ -100,20 +117,37 @@ export const BulkImportModal = ({ open, onClose }: Props) => {
                 </label>
 
                 {rows.length > 0 && (
-                  <div className="mt-4 max-h-[200px] overflow-y-auto custom-scrollbar">
-                    <div className="text-xs text-text-muted mb-2">Preview:</div>
-                    {rows.slice(0, 10).map((r, i) => (
-                      <div key={i} className="flex items-center gap-2 py-1 border-b border-border-subtle text-xs text-text-primary">
-                        <FileText size={12} className="shrink-0 text-text-muted" />
-                        <span className="truncate">{r.name}</span>
-                        <span className="text-text-muted">{r.phone}</span>
-                        <span className="text-text-muted ml-auto">{r.city}</span>
+                  <>
+                    {/* Duplicate info */}
+                    {dupCount > 0 && (
+                      <div className="mt-3 flex items-center gap-2 rounded-xl bg-yellow-500/10 px-3 py-2">
+                        <AlertTriangle size={14} className="text-yellow-500 shrink-0" />
+                        <p className="text-xs text-yellow-600 font-medium">
+                          {dupCount} duplicate{dupCount > 1 ? 's' : ''} found — will be skipped
+                          {newRows.length > 0 && ` (${newRows.length} new lead${newRows.length > 1 ? 's' : ''} to import)`}
+                        </p>
                       </div>
-                    ))}
-                    {rows.length > 10 && (
-                      <p className="text-xs text-text-muted mt-1">...and {rows.length - 10} more</p>
                     )}
-                  </div>
+
+                    <div className="mt-4 max-h-[200px] overflow-y-auto custom-scrollbar">
+                      <div className="text-xs text-text-muted mb-2">Preview:</div>
+                      {rows.slice(0, 10).map((r, i) => {
+                        const isDup = existingPhones.has(r.phone.trim());
+                        return (
+                          <div key={i} className={`flex items-center gap-2 py-1 border-b border-border-subtle text-xs ${isDup ? 'text-text-muted line-through' : 'text-text-primary'}`}>
+                            <FileText size={12} className="shrink-0 text-text-muted" />
+                            <span className="truncate">{r.name}</span>
+                            <span className="text-text-muted">{r.phone}</span>
+                            <span className="text-text-muted ml-auto">{r.city}</span>
+                            {isDup && <span className="text-yellow-500 text-[9px] uppercase">Dup</span>}
+                          </div>
+                        );
+                      })}
+                      {rows.length > 10 && (
+                        <p className="text-xs text-text-muted mt-1">...and {rows.length - 10} more</p>
+                      )}
+                    </div>
+                  </>
                 )}
 
                 <div className="flex gap-2 mt-4">
@@ -124,10 +158,14 @@ export const BulkImportModal = ({ open, onClose }: Props) => {
                       </button>
                       <button
                         onClick={handleImport}
-                        disabled={importing}
+                        disabled={importing || newRows.length === 0}
                         className="flex-1 rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent/90 transition-colors disabled:opacity-50"
                       >
-                        {importing ? 'Importing...' : `Import ${rows.length} Leads`}
+                        {importing
+                          ? 'Importing...'
+                          : newRows.length === 0
+                            ? 'All Duplicates'
+                            : `Import ${newRows.length} Lead${newRows.length > 1 ? 's' : ''}`}
                       </button>
                     </>
                   )}
@@ -139,7 +177,10 @@ export const BulkImportModal = ({ open, onClose }: Props) => {
                   <FileText size={24} className="text-green-500" />
                 </div>
                 <p className="text-text-primary font-medium">Import Complete</p>
-                <p className="text-xs text-text-muted mt-1">{rows.length} leads added to queue</p>
+                <p className="text-xs text-text-muted mt-1">
+                  {importedCount} lead{importedCount > 1 ? 's' : ''} imported
+                  {duplicateCount > 0 && ` (${duplicateCount} skipped as duplicate${duplicateCount > 1 ? 's' : ''})`}
+                </p>
                 <button
                   onClick={() => { reset(); onClose(); }}
                   className="mt-4 rounded-xl bg-accent px-6 py-2 text-sm font-medium text-white hover:bg-accent/90 transition-colors"
