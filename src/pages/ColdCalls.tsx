@@ -13,17 +13,19 @@ import { ColdCallLead } from '../types/coldCallLeads';
 import { startOfDay, parseISO } from 'date-fns';
 
 export const ColdCalls = () => {
-  const { loading: callsLoading, calls, targets } = useColdCallsStore();
+  const { loading: callsLoading, calls, targets, subscribe: subCalls, unsubscribe: unsubCalls } = useColdCallsStore();
   const { subscribe: subLeads, unsubscribe_all: unsubLeads, loading: leadsLoading } = useColdCallLeadsStore();
   const [modalOpen, setModalOpen] = useState(false);
   const [callLead, setCallLead] = useState<ColdCallLead | null>(null);
 
   useEffect(() => {
     subLeads();
+    subCalls();
     return () => {
       unsubLeads();
+      unsubCalls();
     };
-  }, [subLeads, unsubLeads]);
+  }, [subLeads, unsubLeads, subCalls, unsubCalls]);
 
   const streak = useMemo(() => {
     let days = 0;

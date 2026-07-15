@@ -10,6 +10,8 @@ import {
   updateDoc,
   deleteDoc,
   doc,
+  getDoc,
+  setDoc,
   Timestamp,
   writeBatch,
 } from 'firebase/firestore';
@@ -61,6 +63,14 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
       set({ loading: false });
       return;
     }
+
+    // Restore today's persisted queue so it survives page reloads
+    const todayKey = getTodayKey();
+    getDoc(doc(db, 'users', uid, 'coldCallQueue', todayKey)).then((snap) => {
+      if (snap.exists()) {
+        set({ dailyQueue: snap.data().leadIds, todayKey });
+      }
+    }).catch(() => {});
 
     const q = query(
       collection(db, 'users', uid, 'coldCallLeads'),
@@ -218,6 +228,15 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
     }
 
     set({ dailyQueue: queue, todayKey: now });
+
+    // Persist queue to Firestore so it survives page reloads
+    const uid = auth.currentUser?.uid;
+    if (uid) {
+      setDoc(doc(db, 'users', uid, 'coldCallQueue', now), {
+        leadIds: queue,
+        generatedAt: Timestamp.now().toDate().toISOString(),
+      }).catch(() => {});
+    }
   },
 
   getPendingLeadsCount: () => {
