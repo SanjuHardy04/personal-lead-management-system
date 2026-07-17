@@ -141,7 +141,7 @@ export const STRATEGIST = {
 
 export function getWhatsAppShareMessage(clinicName: string, portalUrl: string): string {
   return encodeURIComponent(
-    `Hi ${clinicName} 👋\n\nYour private project portal is ready! You can track everything live:\n\n🔗 ${portalUrl}\n\nYou'll always see:\n✅ Project status & progress\n💰 Payment overview\n📋 What's happening next\n📁 Your project documents\n\nIt's private and secured — just for you.\n\n— Sanju Hardy, Web Strategist\nNagarcoil, Tamil Nadu`
+    `Hi ${clinicName} 👋\n\nYour private project portal is ready! You can track everything live:\n\n🔗 ${portalUrl}\n\nYou'll always see:\n✅ Project status & progress\n💰 Payment overview\n📋 What's happening next\n📁 Your project documents\n\nIt's private and secured — just for you.\n\n— Sanju Hardy, Web Strategist`
   );
 }
 
