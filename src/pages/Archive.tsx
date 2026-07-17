@@ -18,9 +18,13 @@ export const Archive: React.FC = () => {
   const { reactivateLead } = useLeadsStore();
   const isMobile = useMediaQuery('(max-width: 768px)');
 
-  const handleReactivate = (id: string) => {
-    reactivateLead(id);
-    toast.success('Lead reactivated as Interested');
+  const handleReactivate = async (id: string) => {
+    try {
+      await reactivateLead(id);
+      toast.success('Lead reactivated — check your active leads');
+    } catch {
+      toast.error('Failed to reactivate lead');
+    }
   };
 
   return (

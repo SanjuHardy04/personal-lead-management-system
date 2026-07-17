@@ -405,25 +405,17 @@ export const useLeadsStore = create<LeadsState>((set, get) => ({
     if (!oldLead) return;
 
     const now = new Date().toISOString();
-    const newLead: Omit<Lead, 'id'> = {
-      ...oldLead,
-      dateAdded: now,
-      lastContact: now,
-      status: 'Interested',
-      source: 'Repeat Client',
-      referredBy: oldLead.id,
-      archived: false,
-      archiveReason: undefined,
-      archivedAt: undefined,
-      revenue: 0,
-      paymentStatus: 'Pending',
-    };
-    newLead.priority = calculatePriorityScore(newLead as Lead, getStaleDays());
 
     try {
-      await addDoc(collection(db, 'leads'), newLead);
+      await updateDoc(doc(db, 'leads', id), {
+        archived: false,
+        archiveReason: null,
+        archivedAt: null,
+        status: 'Interested',
+        lastContact: now,
+      });
     } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, 'leads');
+      handleFirestoreError(error, OperationType.UPDATE, `leads/${id}`);
       throw error;
     }
   },

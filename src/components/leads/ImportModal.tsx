@@ -140,11 +140,6 @@ function buildLead(row: Record<string, string>, mapping: Record<string, string>)
   const rawDoctor = get('doctorName').trim();
   const doctorName = EMPTY_DOCTOR_VALUES.includes(rawDoctor.toLowerCase()) ? '' : rawDoctor;
 
-  // ── City ─────────────────────────────────────────────────────────────────
-  // Normalize sub-district variants → standard city (e.g. "Kanyakumari (Nagercoil)" → "Kanyakumari")
-  const rawCity = get('city') || 'Other';
-  const city = rawCity.toLowerCase().startsWith('kanyakumari') ? 'Kanyakumari' : rawCity;
-
   // ── Notes ─────────────────────────────────────────────────────────────────
   const notes = get('notes') || '';
 
@@ -163,7 +158,7 @@ function buildLead(row: Record<string, string>, mapping: Record<string, string>)
     clinicName,
     doctorName,
     phone,
-    city,
+    city: get('city') || 'Other',
     status,
     dealValue,
     source,
