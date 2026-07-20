@@ -205,21 +205,26 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
 
       queue = [...carryover, ...fresh, ...retry];
     } else {
-      // Same day: purge deleted leads, auto-fill to match dailyTarget
+      // Same day: purge deleted leads only, auto-fill on delete
       const validLeadIds = new Set(leads.map((l) => l.id));
       const existingIds = prevQueue.filter((id) => validLeadIds.has(id));
+      const hadDeletions = existingIds.length < prevQueue.length;
 
-      const active = existingIds.filter((id) => {
-        const lead = leads.find((l) => l.id === id);
-        return lead && (lead.status === 'pending' || lead.status === 'retry');
-      });
-      const slots = Math.max(0, dailyTarget - active.length);
-      const fill = leads
-        .filter((l) => l.status === 'pending' && !existingIds.includes(l.id))
-        .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id))
-        .slice(0, slots)
-        .map((l) => l.id);
-      queue = [...existingIds, ...fill];
+      if (hadDeletions) {
+        const active = existingIds.filter((id) => {
+          const lead = leads.find((l) => l.id === id);
+          return lead && (lead.status === 'pending' || lead.status === 'retry');
+        });
+        const slots = Math.max(0, dailyTarget - active.length);
+        const fill = leads
+          .filter((l) => l.status === 'pending' && !existingIds.includes(l.id))
+          .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id))
+          .slice(0, slots)
+          .map((l) => l.id);
+        queue = [...existingIds, ...fill];
+      } else {
+        queue = existingIds;
+      }
     }
 
     set({ dailyQueue: queue, todayKey: now });
