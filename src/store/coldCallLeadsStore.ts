@@ -42,8 +42,9 @@ interface ColdCallLeadsState {
   unsubscribe_all: () => void;
   addLead: (data: { name: string; phone: string; city: string }) => Promise<string>;
   bulkImport: (rows: { name: string; phone: string; city: string }[]) => Promise<void>;
-  markLead: (id: string, outcome: string, duration?: number) => Promise<void>;
+  markLead: (id: string, outcome: string, duration?: number, notes?: string) => Promise<void>;
   deleteLead: (id: string) => Promise<void>;
+  restoreLead: (id: string) => Promise<void>;
   generateDailyQueue: () => void;
   getPendingLeadsCount: () => number;
   getTodayCompletedCount: () => number;
@@ -123,29 +124,32 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('Not authenticated');
 
-    const batch = writeBatch(db);
     const colRef = collection(db, 'users', uid, 'coldCallLeads');
     const now = Timestamp.now().toDate().toISOString();
+    const CHUNK_SIZE = 450;
 
-    for (const row of rows) {
-      const ref = doc(colRef);
-      batch.set(ref, {
-        name: row.name.trim(),
-        phone: row.phone.trim(),
-        city: row.city.trim(),
-        status: 'pending',
-        callCount: 0,
-        totalDuration: 0,
-        lastCall: null,
-        notes: '',
-        addedAt: now,
-      });
+    for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
+      const batch = writeBatch(db);
+      const chunk = rows.slice(i, i + CHUNK_SIZE);
+      for (const row of chunk) {
+        const ref = doc(colRef);
+        batch.set(ref, {
+          name: row.name.trim(),
+          phone: row.phone.trim(),
+          city: row.city.trim(),
+          status: 'pending',
+          callCount: 0,
+          totalDuration: 0,
+          lastCall: null,
+          notes: '',
+          addedAt: now,
+        });
+      }
+      await batch.commit();
     }
-
-    await batch.commit();
   },
 
-  markLead: async (id, outcome, duration) => {
+  markLead: async (id, outcome, duration, callNotes) => {
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('Not authenticated');
 
@@ -156,19 +160,35 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
     const now = Timestamp.now().toDate().toISOString();
     const newCallCount = lead.callCount + 1;
     const newTotalDuration = lead.totalDuration + (duration || 0);
+    const newNotes = callNotes
+      ? `${lead.notes ? lead.notes + '\n' : ''}[${new Date().toLocaleDateString()}] ${outcome}: ${callNotes}`.trim()
+      : lead.notes;
 
     await updateDoc(doc(db, 'users', uid, 'coldCallLeads', id), {
       status: newStatus,
       callCount: newCallCount,
       totalDuration: newTotalDuration,
       lastCall: now,
+      notes: newNotes,
     });
   },
 
   deleteLead: async (id) => {
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('Not authenticated');
-    await deleteDoc(doc(db, 'users', uid, 'coldCallLeads', id));
+    await updateDoc(doc(db, 'users', uid, 'coldCallLeads', id), {
+      archived: true,
+      archivedAt: Timestamp.now().toDate().toISOString(),
+    });
+  },
+
+  restoreLead: async (id) => {
+    const uid = auth.currentUser?.uid;
+    if (!uid) throw new Error('Not authenticated');
+    await updateDoc(doc(db, 'users', uid, 'coldCallLeads', id), {
+      archived: false,
+      archivedAt: null,
+    });
   },
 
   generateDailyQueue: () => {
@@ -205,19 +225,21 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
 
       queue = [...carryover, ...fresh, ...retry];
     } else {
-      // Same day: purge deleted leads only, auto-fill on delete
+      // Same day: purge deleted leads, auto-fill on delete or when all completed
       const validLeadIds = new Set(leads.map((l) => l.id));
       const existingIds = prevQueue.filter((id) => validLeadIds.has(id));
       const hadDeletions = existingIds.length < prevQueue.length;
 
-      if (hadDeletions) {
-        const active = existingIds.filter((id) => {
-          const lead = leads.find((l) => l.id === id);
-          return lead && (lead.status === 'pending' || lead.status === 'retry');
-        });
+      const active = existingIds.filter((id) => {
+        const lead = leads.find((l) => l.id === id);
+        return lead && (lead.status === 'pending' || lead.status === 'retry');
+      });
+      const allCompleted = active.length === 0 && existingIds.length > 0;
+
+      if (hadDeletions || allCompleted) {
         const slots = Math.max(0, dailyTarget - active.length);
         const fill = leads
-          .filter((l) => l.status === 'pending' && !existingIds.includes(l.id))
+          .filter((l) => l.status === 'pending' && !existingIds.includes(l.id) && !l.archived)
           .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id))
           .slice(0, slots)
           .map((l) => l.id);
@@ -240,7 +262,12 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
   },
 
   getPendingLeadsCount: () => {
-    return get().leads.filter((l) => l.status === 'pending' || l.status === 'retry').length;
+    const queue = get().dailyQueue;
+    const leads = get().leads;
+    return queue.filter((id) => {
+      const lead = leads.find((l) => l.id === id);
+      return lead && !lead.archived && (lead.status === 'pending' || lead.status === 'retry');
+    }).length;
   },
 
   getTodayCompletedCount: () => {

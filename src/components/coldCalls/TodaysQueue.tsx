@@ -1,7 +1,9 @@
 import { useState, useMemo } from 'react';
-import { Phone, PhoneOff, CheckCircle2, Play, Upload, UserPlus, Trash2 } from 'lucide-react';
+import { Phone, PhoneOff, CheckCircle2, Play, Upload, UserPlus, Trash2, Undo2, MessageCircle, ExternalLink } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useColdCallLeadsStore } from '../../store/coldCallLeadsStore';
 import { ColdCallLead } from '../../types/coldCallLeads';
+import { getPhoneLink, getWhatsAppLink } from '../../utils/phoneUtils';
 import { BulkImportModal } from './BulkImportModal';
 
 interface Props {
@@ -26,7 +28,7 @@ export const TodaysQueue = ({ onCallLead }: Props) => {
   const queueLeads = useMemo(() => {
     return dailyQueue
       .map((id) => leads.find((l) => l.id === id))
-      .filter((l): l is ColdCallLead => !!l);
+      .filter((l): l is ColdCallLead => !!l && !l.archived);
   }, [leads, dailyQueue]);
 
   const nextPending = useMemo(
@@ -163,19 +165,58 @@ export const TodaysQueue = ({ onCallLead }: Props) => {
                         <button
                           onClick={() => onCallLead(lead)}
                           className="p-1.5 text-accent hover:bg-accent/10 rounded-lg transition-colors"
-                          title={`Call ${lead.name}`}
+                          title={`Log call for ${lead.name}`}
                         >
                           <Phone size={14} />
                         </button>
                       )}
+                      {getPhoneLink(lead.phone) && (
+                        <a
+                          href={getPhoneLink(lead.phone)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 text-text-muted hover:text-accent rounded-lg transition-colors inline-flex items-center"
+                          title={`Call ${lead.phone}`}
+                        >
+                          <ExternalLink size={14} />
+                        </a>
+                      )}
+                      {getWhatsAppLink(lead.phone) && (
+                        <a
+                          href={getWhatsAppLink(lead.phone)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 text-green-500 hover:text-green-400 rounded-lg transition-colors inline-flex items-center"
+                          title={`WhatsApp ${lead.phone}`}
+                        >
+                          <MessageCircle size={14} />
+                        </a>
+                      )}
                       <button
                         onClick={() => {
-                          if (window.confirm(`Delete ${lead.name} from queue?`)) {
-                            deleteLead(lead.id);
-                          }
+                          const leadName = lead.name;
+                          deleteLead(lead.id);
+                          toast(
+                            (t) => (
+                              <div className="flex items-center gap-3 text-sm">
+                                <span>Archived {leadName}</span>
+                                <button
+                                  onClick={() => {
+                                    useColdCallLeadsStore.getState().restoreLead(lead.id);
+                                    toast.dismiss(t.id);
+                                  }}
+                                  className="flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-xs font-medium text-white hover:bg-accent/90 transition-colors"
+                                >
+                                  <Undo2 size={12} />
+                                  Undo
+                                </button>
+                              </div>
+                            ),
+                            { duration: 5000 }
+                          );
                         }}
                         className="p-1.5 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
-                        title={`Delete ${lead.name}`}
+                        title={`Archive ${lead.name}`}
                       >
                         <Trash2 size={14} />
                       </button>

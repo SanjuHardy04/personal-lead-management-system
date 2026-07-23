@@ -27,6 +27,7 @@ interface ColdCallsState {
   addCall: (call: Omit<ColdCall, 'id' | 'timestamp'>) => Promise<string>;
   updateCall: (id: string, data: Partial<ColdCall>) => Promise<void>;
   deleteCall: (id: string) => Promise<void>;
+  recomputeTargets: () => void;
 }
 
 function computeTargets(): ColdCallTargets {
@@ -104,12 +105,26 @@ export const useColdCallsStore = create<ColdCallsState>((set, get) => ({
   updateCall: async (id, data) => {
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('Not authenticated');
-    await updateDoc(doc(db, 'users', uid, 'coldCalls', id), data);
+    try {
+      await updateDoc(doc(db, 'users', uid, 'coldCalls', id), data);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, 'coldCalls');
+      throw err;
+    }
   },
 
   deleteCall: async (id) => {
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('Not authenticated');
-    await deleteDoc(doc(db, 'users', uid, 'coldCalls', id));
+    try {
+      await deleteDoc(doc(db, 'users', uid, 'coldCalls', id));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, 'coldCalls');
+      throw err;
+    }
+  },
+
+  recomputeTargets: () => {
+    set({ targets: computeTargets() });
   },
 }));

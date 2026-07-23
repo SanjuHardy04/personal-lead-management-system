@@ -11,4 +11,6 @@ export interface ColdCallLead {
   lastCall: string | null;
   notes: string;
   addedAt: string;
+  archived?: boolean;
+  archivedAt?: string;
 }

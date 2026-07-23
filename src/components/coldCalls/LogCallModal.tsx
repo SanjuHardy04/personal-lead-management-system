@@ -51,7 +51,7 @@ export const LogCallModal = ({ open, onClose, leadId, leadName, leadPhone }: Pro
         notes: notes.trim() || null,
       });
       if (leadId) {
-        await markLead(leadId, outcome, duration);
+        await markLead(leadId, outcome, duration, notes.trim() || undefined);
       }
       setContactName('');
       setContactPhone('');

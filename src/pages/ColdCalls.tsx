@@ -9,6 +9,8 @@ import { StatsCards } from '../components/coldCalls/StatsCards';
 import { WeeklyChart } from '../components/coldCalls/WeeklyChart';
 import { TargetSettings } from '../components/coldCalls/TargetSettings';
 import { LogCallModal } from '../components/coldCalls/LogCallModal';
+import { MasteryProgress } from '../components/coldCalls/MasteryProgress';
+import { OutcomeChart } from '../components/coldCalls/OutcomeChart';
 import { ColdCallLead } from '../types/coldCallLeads';
 import { startOfDay, parseISO } from 'date-fns';
 
@@ -103,7 +105,11 @@ export const ColdCalls = () => {
 
         <TodaysQueue onCallLead={handleCallLead} />
         <StatsCards />
-        <WeeklyChart />
+        <MasteryProgress />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <OutcomeChart calls={calls} />
+          <WeeklyChart />
+        </div>
       </div>
 
       <LogCallModal

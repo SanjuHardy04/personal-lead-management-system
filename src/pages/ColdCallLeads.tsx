@@ -1,9 +1,10 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { Search, Trash2, AlertTriangle, CalendarClock } from 'lucide-react';
+import { Search, Trash2, AlertTriangle, CalendarClock, ExternalLink, MessageCircle } from 'lucide-react';
 import { PageWrapper } from '../components/layout/PageWrapper';
 import { useColdCallLeadsStore } from '../store/coldCallLeadsStore';
 import { useColdCallsStore } from '../store/coldCallsStore';
 import { ColdCallLeadStatus } from '../types/coldCallLeads';
+import { getPhoneLink, getWhatsAppLink } from '../utils/phoneUtils';
 
 const statusConfig: Record<ColdCallLeadStatus, { color: string; label: string }> = {
   pending: { color: 'text-blue-500', label: 'Pending' },
@@ -28,12 +29,14 @@ export const ColdCallLeads = () => {
     return () => unsubscribe_all();
   }, [subscribe, unsubscribe_all]);
 
-  const activeLeads = leads.filter((l) => l.status === 'pending' || l.status === 'retry');
+  const activeLeads = leads.filter((l) => !l.archived && (l.status === 'pending' || l.status === 'retry'));
   const totalDays = dailyTarget > 0 ? Math.floor(activeLeads.length / dailyTarget) : 0;
 
-  const sorted = [...leads].sort((a, b) =>
-    (a.addedAt || '').localeCompare(b.addedAt || '') || a.id.localeCompare(b.id)
-  );
+  const sorted = [...leads]
+    .filter((l) => !l.archived)
+    .sort((a, b) =>
+      (a.addedAt || '').localeCompare(b.addedAt || '') || a.id.localeCompare(b.id)
+    );
 
   const filtered = sorted.filter((l) => {
     const matchSearch = !search ||
@@ -270,7 +273,29 @@ export const ColdCallLeads = () => {
                     <td className="p-4 text-text-muted text-xs hidden md:table-cell">
                       {lead.addedAt ? new Date(lead.addedAt).toLocaleDateString() : '-'}
                     </td>
-                    <td className="p-4 text-right">
+                    <td className="p-4 text-right flex items-center justify-end gap-1">
+                      {getPhoneLink(lead.phone) && (
+                        <a
+                          href={getPhoneLink(lead.phone)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 text-text-muted hover:text-accent rounded-lg transition-colors inline-flex items-center"
+                          title={`Call ${lead.phone}`}
+                        >
+                          <ExternalLink size={14} />
+                        </a>
+                      )}
+                      {getWhatsAppLink(lead.phone) && (
+                        <a
+                          href={getWhatsAppLink(lead.phone)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 text-green-500 hover:text-green-400 rounded-lg transition-colors inline-flex items-center"
+                          title={`WhatsApp ${lead.phone}`}
+                        >
+                          <MessageCircle size={14} />
+                        </a>
+                      )}
                       <button
                         onClick={() => handleDelete(lead.id)}
                         disabled={deleting.has(lead.id)}
