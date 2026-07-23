@@ -17,7 +17,7 @@ const statusIcon = (status: string) => {
 };
 
 export const TodaysQueue = ({ onCallLead }: Props) => {
-  const { leads, dailyQueue, addLead, deleteLead } = useColdCallLeadsStore();
+  const { leads, dailyQueue, addLead, deleteLead, todayCompleted } = useColdCallLeadsStore();
   const [importOpen, setImportOpen] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [addName, setAddName] = useState('');
@@ -35,8 +35,6 @@ export const TodaysQueue = ({ onCallLead }: Props) => {
     () => queueLeads.find((l) => l.status === 'pending' || l.status === 'retry'),
     [queueLeads]
   );
-
-  const completed = queueLeads.filter((l) => l.status === 'called' || l.status === 'dead').length;
 
   const handleAddLead = async () => {
     if (!addName.trim() || !addPhone.trim()) return;
@@ -62,7 +60,7 @@ export const TodaysQueue = ({ onCallLead }: Props) => {
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           <div>
             <h3 className="text-lg font-bold text-text-primary">Today's Queue</h3>
-            <p className="text-xs text-text-muted">{completed} / {dailyQueue.length} called</p>
+            <p className="text-xs text-text-muted">{todayCompleted} / {dailyQueue.length} called</p>
           </div>
           <div className="flex items-center gap-2">
             {nextPending && (

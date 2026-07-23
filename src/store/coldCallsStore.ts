@@ -42,7 +42,7 @@ function computeTargets(): ColdCallTargets {
 export const useColdCallsStore = create<ColdCallsState>((set, get) => ({
   calls: [],
   targets: computeTargets(),
-  loading: false,
+  loading: true,
   error: null,
   unsubscribeCalls: null,
 

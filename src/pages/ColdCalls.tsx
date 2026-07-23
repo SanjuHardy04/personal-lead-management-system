@@ -16,7 +16,7 @@ import { startOfDay, parseISO } from 'date-fns';
 
 export const ColdCalls = () => {
   const { loading: callsLoading, calls, targets, subscribe: subCalls, unsubscribe: unsubCalls } = useColdCallsStore();
-  const { subscribe: subLeads, unsubscribe_all: unsubLeads, loading: leadsLoading } = useColdCallLeadsStore();
+  const { leads, subscribe: subLeads, unsubscribe_all: unsubLeads, loading: leadsLoading } = useColdCallLeadsStore();
   const [modalOpen, setModalOpen] = useState(false);
   const [callLead, setCallLead] = useState<ColdCallLead | null>(null);
 
@@ -37,8 +37,10 @@ export const ColdCalls = () => {
       day.setDate(day.getDate() - i);
       const dayStart = startOfDay(day);
       const dayEnd = startOfDay(new Date(day.getTime() + 86400000));
-      const count = calls.filter((c) => {
-        const t = parseISO(c.timestamp);
+      const count = leads.filter((l) => {
+        if (!l.lastCall) return false;
+        if (l.status !== 'called' && l.status !== 'dead') return false;
+        const t = parseISO(l.lastCall);
         return t >= dayStart && t < dayEnd;
       }).length;
       if (count >= targets.daily) {
@@ -48,7 +50,7 @@ export const ColdCalls = () => {
       }
     }
     return days;
-  }, [calls, targets.daily]);
+  }, [leads, targets.daily]);
 
   const handleCallLead = useCallback((lead: ColdCallLead) => {
     setCallLead(lead);
