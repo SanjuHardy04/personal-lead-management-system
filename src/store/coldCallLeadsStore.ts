@@ -245,9 +245,11 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
 
       queue = [...carryover, ...fresh, ...retry];
     } else {
-      // Same day: purge deleted leads, auto-fill on delete or when all completed
-      const validLeadIds = new Set(leads.map((l) => l.id));
-      const existingIds = prevQueue.filter((id) => validLeadIds.has(id));
+      // Same day: purge deleted + archived leads, auto-fill on removal or when all completed
+      const existingIds = prevQueue.filter((id) => {
+        const lead = leads.find((l) => l.id === id);
+        return lead && !lead.archived;
+      });
       const hadDeletions = existingIds.length < prevQueue.length;
 
       const active = existingIds.filter((id) => {

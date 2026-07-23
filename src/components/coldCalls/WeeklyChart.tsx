@@ -7,7 +7,6 @@ import {
   subMonths,
   format,
   parseISO,
-  getDaysInMonth,
 } from 'date-fns';
 import {
   LineChart,
@@ -29,7 +28,7 @@ export const WeeklyChart = () => {
   const monthlyData = useMemo(() => {
     const now = new Date();
     const monthStart = startOfMonth(now);
-    const daysInMonth = getDaysInMonth(now);
+    const daysInMonth = now.getDate();
 
     return Array.from({ length: daysInMonth }, (_, i) => {
       const date = addDays(monthStart, i);
