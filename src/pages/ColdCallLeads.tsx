@@ -23,6 +23,9 @@ export const ColdCallLeads = () => {
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<ColdCallLeadStatus | 'all'>('all');
   const selectAllRef = useRef<HTMLInputElement>(null);
+  const [showRangeForm, setShowRangeForm] = useState(false);
+  const [rangeFrom, setRangeFrom] = useState('');
+  const [rangeTo, setRangeTo] = useState('');
 
   useEffect(() => {
     subscribe();
@@ -100,6 +103,25 @@ export const ColdCallLeads = () => {
     } catch {} finally {
       setDeleting(new Set());
       setSelectedIds(new Set());
+    }
+  };
+
+  const handleRangeDelete = async () => {
+    const from = parseInt(rangeFrom, 10);
+    const to = rangeTo.trim() ? parseInt(rangeTo, 10) : filtered.length;
+    if (!from || from < 1 || to < from || to > filtered.length) return;
+    const targets = filtered.slice(from - 1, to);
+    const msg = `Delete ${targets.length} lead${targets.length > 1 ? 's' : ''} (#${from}–${to})?`;
+    if (!window.confirm(msg)) return;
+    const ids = new Set(targets.map((l) => l.id));
+    setDeleting(ids);
+    try {
+      await Promise.all(targets.map((l) => deleteLead(l.id)));
+    } catch {} finally {
+      setDeleting(new Set());
+      setShowRangeForm(false);
+      setRangeFrom('');
+      setRangeTo('');
     }
   };
 
@@ -212,8 +234,55 @@ export const ColdCallLeads = () => {
                 Delete {selectedIds.size > 1 ? `(${selectedIds.size})` : ''}
               </button>
             )}
+            <button
+              onClick={() => setShowRangeForm(!showRangeForm)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                showRangeForm ? 'bg-accent text-white' : 'bg-bg-hover text-text-muted hover:text-text-primary'
+              }`}
+            >
+              Range
+            </button>
           </div>
         </div>
+
+        {showRangeForm && (
+          <div className="px-4 pb-4 flex items-end gap-2 border-b border-border-subtle">
+            <div>
+              <label className="block text-[10px] text-text-muted mb-1">From #</label>
+              <input
+                type="number" min={1} max={filtered.length}
+                value={rangeFrom} onChange={(e) => setRangeFrom(e.target.value)}
+                className="w-20 rounded-lg border border-border-subtle bg-bg-app px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder="1"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-text-muted mb-1">To #</label>
+              <input
+                type="number" min={1} max={filtered.length}
+                value={rangeTo} onChange={(e) => setRangeTo(e.target.value)}
+                className="w-20 rounded-lg border border-border-subtle bg-bg-app px-2.5 py-1.5 text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                placeholder={String(filtered.length)}
+              />
+            </div>
+            <span className="text-[10px] text-text-muted pb-1.5">
+              {filtered.length} total · {rangeFrom && parseInt(rangeFrom) > 0
+                ? `#${rangeFrom}${rangeTo ? `–${rangeTo}` : `–${filtered.length}`} = ${Math.min(
+                    (parseInt(rangeTo || String(filtered.length), 10) || filtered.length) -
+                      parseInt(rangeFrom, 10) + 1,
+                    filtered.length - parseInt(rangeFrom, 10) + 1
+                  )} leads`
+                : ''}
+            </span>
+            <button
+              onClick={handleRangeDelete}
+              disabled={deleting.size > 0 || !rangeFrom || parseInt(rangeFrom, 10) < 1}
+              className="rounded-lg bg-danger px-3 py-1.5 text-xs font-medium text-white hover:bg-danger/90 transition-colors disabled:opacity-50"
+            >
+              Delete Range
+            </button>
+          </div>
+        )}
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
