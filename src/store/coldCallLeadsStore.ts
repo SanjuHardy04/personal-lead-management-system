@@ -37,6 +37,7 @@ interface ColdCallLeadsState {
   unsubscribe: (() => void) | null;
   dailyQueue: string[];
   todayKey: string;
+  todayCompleted: number;
 
   subscribe: () => void;
   unsubscribe_all: () => void;
@@ -57,6 +58,7 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
   unsubscribe: null,
   dailyQueue: [],
   todayKey: getTodayKey(),
+  todayCompleted: 0,
 
   subscribe: () => {
     const uid = auth.currentUser?.uid;
@@ -171,6 +173,10 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
       lastCall: now,
       notes: newNotes,
     });
+
+    if (newStatus === 'called' || newStatus === 'dead') {
+      set({ todayCompleted: get().todayCompleted + 1 });
+    }
   },
 
   deleteLead: async (id) => {
@@ -197,12 +203,26 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
     const prevKey = get().todayKey;
     const prevQueue = get().dailyQueue;
 
+    // Recover todayCompleted after page refresh by scanning leads by lastCall date
+    if (now === prevKey && get().todayCompleted === 0) {
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      const recovered = leads.filter((l) => {
+        if (l.status !== 'called' && l.status !== 'dead') return false;
+        if (!l.lastCall) return false;
+        return new Date(l.lastCall) >= todayStart;
+      }).length;
+      if (recovered > 0) set({ todayCompleted: recovered });
+    }
+
     const dailyTarget = useColdCallsStore.getState().targets.daily || 25;
 
     let queue: string[] = [];
 
     if (prevQueue.length === 0 || now !== prevKey) {
-      // New day: carryover + fresh + retry
+      // New day: reset completed counter, carryover + fresh + retry
+      set({ todayCompleted: 0 });
+
       const carryover = prevQueue.length > 0 && now !== prevKey
         ? leads
             .filter((l) => prevQueue.includes(l.id) && (l.status === 'pending' || l.status === 'retry'))
@@ -243,7 +263,7 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
           .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id))
           .slice(0, slots)
           .map((l) => l.id);
-        queue = [...existingIds, ...fill];
+        queue = [...active, ...fill];
       } else {
         queue = existingIds;
       }
@@ -271,11 +291,6 @@ export const useColdCallLeadsStore = create<ColdCallLeadsState>((set, get) => ({
   },
 
   getTodayCompletedCount: () => {
-    const queue = get().dailyQueue;
-    const leads = get().leads;
-    return queue.filter((id) => {
-      const lead = leads.find((l) => l.id === id);
-      return lead && (lead.status === 'called' || lead.status === 'dead');
-    }).length;
+    return get().todayCompleted;
   },
 }));
