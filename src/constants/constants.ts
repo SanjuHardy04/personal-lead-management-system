@@ -156,6 +156,7 @@ export const NAV_LINKS = [
   { label: "Cold Calls", path: "/cold-calls", icon: "Phone" },
   { label: "Cold Leads", path: "/cold-call-leads", icon: "Users" },
   { label: "Call Log", path: "/call-log", icon: "PhoneCall" },
+  { label: "Rejection Intel", path: "/cold-call-rejections", icon: "ThumbsDown" },
   { label: "Cities", path: "/cities", icon: "MapPin" },
   { label: "Referrals", path: "/referrals", icon: "Share2" },
   { label: "Waitlist", path: "/waitlist", icon: "Clock" },
