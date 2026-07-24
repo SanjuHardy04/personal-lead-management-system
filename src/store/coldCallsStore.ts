@@ -15,6 +15,12 @@ import {
 import { auth } from '../lib/firebase';
 import { useSettingsStore } from './settingsStore';
 
+function removeUndefined<T extends Record<string, unknown>>(obj: T): T {
+  return Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined)
+  ) as T;
+}
+
 interface ColdCallsState {
   calls: ColdCall[];
   targets: ColdCallTargets;
@@ -91,10 +97,10 @@ export const useColdCallsStore = create<ColdCallsState>((set, get) => ({
     if (!uid) throw new Error('Not authenticated');
 
     try {
-      const docRef = await addDoc(collection(db, 'users', uid, 'coldCalls'), {
+      const docRef = await addDoc(collection(db, 'users', uid, 'coldCalls'), removeUndefined({
         ...call,
         timestamp: Timestamp.now().toDate().toISOString(),
-      });
+      }));
       return docRef.id;
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, 'coldCalls');
@@ -106,7 +112,7 @@ export const useColdCallsStore = create<ColdCallsState>((set, get) => ({
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('Not authenticated');
     try {
-      await updateDoc(doc(db, 'users', uid, 'coldCalls', id), data);
+      await updateDoc(doc(db, 'users', uid, 'coldCalls', id), removeUndefined(data));
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, 'coldCalls');
       throw err;

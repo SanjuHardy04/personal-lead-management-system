@@ -61,17 +61,17 @@ export const LogCallModal = ({ open, onClose, leadId, leadName, leadPhone }: Pro
       const duration = durationMin ? Math.round(Number(durationMin)) : null;
       const rejectionData = outcome === 'not_interested' ? {
         reasonType: rejectionType,
-        customReason: rejectionType === 'custom' ? customReason.trim() || undefined : undefined,
+        ...(rejectionType === 'custom' && customReason.trim() ? { customReason: customReason.trim() } : {}),
         lessonTip: lessonNote.trim() || REJECTION_LESSONS[rejectionType],
-        note: lessonNote.trim() || undefined,
-      } : undefined;
+        ...(lessonNote.trim() ? { note: lessonNote.trim() } : {}),
+      } : null;
       await addCall({
         contactName: contactName.trim(),
         contactPhone: contactPhone.trim(),
         outcome,
         duration,
         notes: notes.trim() || null,
-        rejectionData,
+        ...(rejectionData ? { rejectionData } : {}),
       });
       if (leadId) {
         await markLead(leadId, outcome, duration, notes.trim() || undefined);
