@@ -1,8 +1,9 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { Plus, Flame } from 'lucide-react';
+import { Plus, Flame, Lightbulb, XCircle, TrendingDown } from 'lucide-react';
 import { PageWrapper } from '../components/layout/PageWrapper';
 import { useColdCallsStore } from '../store/coldCallsStore';
 import { useColdCallLeadsStore } from '../store/coldCallLeadsStore';
+import { useRejectionAnalytics } from '../hooks/useRejectionAnalytics';
 import { QueueStats } from '../components/coldCalls/QueueStats';
 import { TodaysQueue } from '../components/coldCalls/TodaysQueue';
 import { StatsCards } from '../components/coldCalls/StatsCards';
@@ -12,6 +13,7 @@ import { LogCallModal } from '../components/coldCalls/LogCallModal';
 import { MasteryProgress } from '../components/coldCalls/MasteryProgress';
 import { OutcomeChart } from '../components/coldCalls/OutcomeChart';
 import { ColdCallLead } from '../types/coldCallLeads';
+import { REJECTION_LABELS, REJECTION_LESSONS } from '../types/coldCalls';
 import { startOfDay, parseISO } from 'date-fns';
 
 export const ColdCalls = () => {
@@ -112,6 +114,8 @@ export const ColdCalls = () => {
           <OutcomeChart calls={calls} />
           <WeeklyChart />
         </div>
+
+        <RejectionInsights />
       </div>
 
       <LogCallModal
@@ -124,3 +128,76 @@ export const ColdCalls = () => {
     </PageWrapper>
   );
 };
+
+function RejectionInsights() {
+  const { rejectionBreakdown, topRejection, topTip, weeklyTrend, learningRate } = useRejectionAnalytics();
+  const { calls } = useColdCallsStore();
+
+  const notInterestedCount = calls.filter((c) => c.outcome === 'not_interested').length;
+  if (notInterestedCount === 0) return null;
+
+  return (
+    <div className="rounded-2xl border border-border-subtle bg-bg-card p-5">
+      <div className="flex items-center gap-2 mb-4">
+        <Lightbulb size={16} className="text-yellow-500" />
+        <h3 className="text-sm font-bold text-text-primary">🧠 Rejection Intelligence</h3>
+        <span className="text-[10px] text-text-muted ml-auto">
+          {notInterestedCount} total · {Math.round((rejectionBreakdown.reduce((s, r) => s + r.count, 0) / Math.max(notInterestedCount, 1)) * 100)}% analyzed
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <p className="text-xs font-medium text-text-muted mb-3">Rejection Breakdown</p>
+          <div className="space-y-2">
+            {rejectionBreakdown.length === 0 && (
+              <p className="text-xs text-text-muted">Log rejection reasons to see breakdown</p>
+            )}
+            {rejectionBreakdown.map((r) => (
+              <div key={r.type} className="flex items-center gap-3">
+                <span className="text-xs text-text-muted w-24 truncate shrink-0">{r.label}</span>
+                <div className="flex-1 h-2 rounded-full bg-bg-app overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-accent transition-all"
+                    style={{ width: `${r.percentage}%` }}
+                  />
+                </div>
+                <span className="text-xs text-text-primary font-medium tabular-nums w-10 text-right">
+                  {r.count}
+                </span>
+                <span className="text-[10px] text-text-muted w-8 text-right">
+                  {r.percentage}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          {topRejection && (
+            <div className="rounded-xl border border-border-subtle bg-bg-app p-3">
+              <div className="flex items-center gap-1.5 mb-1">
+                <TrendingDown size={12} className="text-orange-500" />
+                <span className="text-[11px] font-semibold text-text-primary">🏆 #1 Rejection: {topRejection.label}</span>
+              </div>
+              <p className="text-xs text-text-muted leading-relaxed">{REJECTION_LESSONS[topRejection.type]}</p>
+            </div>
+          )}
+          <div className="rounded-xl border border-border-subtle bg-bg-app p-3">
+            <div className="flex items-center gap-1.5 mb-1">
+              <Lightbulb size={12} className="text-yellow-500" />
+              <span className="text-[11px] font-semibold text-text-primary">💡 Fix This Today</span>
+            </div>
+            <p className="text-xs text-text-muted leading-relaxed">{topTip}</p>
+          </div>
+          <div className="flex items-center gap-2 text-[11px] text-text-muted">
+            <span>🧠 Learning: {learningRate}%</span>
+            <div className="flex-1 h-1 rounded-full bg-bg-app overflow-hidden max-w-[80px]">
+              <div className="h-full rounded-full bg-accent" style={{ width: `${learningRate}%` }} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

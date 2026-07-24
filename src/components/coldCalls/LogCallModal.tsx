@@ -1,15 +1,23 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X } from 'lucide-react';
+import { X, Lightbulb, MessageCircle } from 'lucide-react';
 import { useColdCallsStore } from '../../store/coldCallsStore';
 import { useColdCallLeadsStore } from '../../store/coldCallLeadsStore';
-import { CallOutcome } from '../../types/coldCalls';
+import { CallOutcome, RejectionType, REJECTION_LABELS, REJECTION_LESSONS, REJECTION_SCRIPTS } from '../../types/coldCalls';
 
 const outcomes: { value: CallOutcome; label: string }[] = [
   { value: 'connected', label: 'Connected' },
   { value: 'no_answer', label: 'No Answer' },
   { value: 'follow_up', label: 'Follow Up' },
   { value: 'not_interested', label: 'Not Interested' },
+];
+
+const rejectionReasons: { value: RejectionType; label: string; emoji: string }[] = [
+  { value: 'no_need', label: "Don't need website", emoji: '🏠' },
+  { value: 'no_budget', label: 'No budget', emoji: '💰' },
+  { value: 'email_brushoff', label: 'Send me an email', emoji: '📧' },
+  { value: 'gatekeeper_block', label: "Don't call again", emoji: '🚫' },
+  { value: 'custom', label: 'Custom...', emoji: '✏️' },
 ];
 
 interface Props {
@@ -30,10 +38,18 @@ export const LogCallModal = ({ open, onClose, leadId, leadName, leadPhone }: Pro
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [rejectionType, setRejectionType] = useState<RejectionType>('no_need');
+  const [customReason, setCustomReason] = useState('');
+  const [lessonNote, setLessonNote] = useState('');
 
   useEffect(() => {
     if (open && leadName) setContactName(leadName);
     if (open && leadPhone) setContactPhone(leadPhone);
+    if (open) {
+      setRejectionType('no_need');
+      setCustomReason('');
+      setLessonNote('');
+    }
   }, [open, leadName, leadPhone]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -43,12 +59,19 @@ export const LogCallModal = ({ open, onClose, leadId, leadName, leadPhone }: Pro
     setErrorMsg('');
     try {
       const duration = durationMin ? Math.round(Number(durationMin)) : null;
+      const rejectionData = outcome === 'not_interested' ? {
+        reasonType: rejectionType,
+        customReason: rejectionType === 'custom' ? customReason.trim() || undefined : undefined,
+        lessonTip: lessonNote.trim() || REJECTION_LESSONS[rejectionType],
+        note: lessonNote.trim() || undefined,
+      } : undefined;
       await addCall({
         contactName: contactName.trim(),
         contactPhone: contactPhone.trim(),
         outcome,
         duration,
         notes: notes.trim() || null,
+        rejectionData,
       });
       if (leadId) {
         await markLead(leadId, outcome, duration, notes.trim() || undefined);
@@ -58,6 +81,9 @@ export const LogCallModal = ({ open, onClose, leadId, leadName, leadPhone }: Pro
       setOutcome('no_answer');
       setDurationMin('');
       setNotes('');
+      setRejectionType('no_need');
+      setCustomReason('');
+      setLessonNote('');
       onClose();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to save call');
@@ -152,6 +178,60 @@ export const LogCallModal = ({ open, onClose, leadId, leadName, leadPhone }: Pro
                   placeholder="Any details..."
                 />
               </div>
+
+              {outcome === 'not_interested' && (
+                <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Lightbulb size={14} className="text-orange-500" />
+                    <span className="text-xs font-semibold text-text-primary">Why did they say no? (Learn from it)</span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {rejectionReasons.map((r) => (
+                      <button
+                        key={r.value}
+                        type="button"
+                        onClick={() => setRejectionType(r.value)}
+                        className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors text-left ${
+                          rejectionType === r.value
+                            ? 'border-accent bg-accent/10 text-accent'
+                            : 'border-border-subtle text-text-muted hover:border-accent/50'
+                        }`}
+                      >
+                        <span>{r.emoji}</span>
+                        <span>{r.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {rejectionType === 'custom' && (
+                    <input
+                      type="text"
+                      value={customReason}
+                      onChange={(e) => setCustomReason(e.target.value)}
+                      placeholder="Type your custom reason..."
+                      className="w-full rounded-lg border border-border-subtle bg-bg-app px-3 py-2 text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-accent"
+                    />
+                  )}
+                  <div className="rounded-lg bg-bg-app p-3">
+                    <p className="text-[11px] text-text-muted mb-1">💡 Lesson</p>
+                    <p className="text-xs text-text-primary leading-relaxed">
+                      {rejectionType === 'custom'
+                        ? 'Analyze what triggered this rejection. Write a counter-script.'
+                        : REJECTION_SCRIPTS[rejectionType]}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-text-muted mb-1">Your lesson learned (optional)</label>
+                    <textarea
+                      value={lessonNote}
+                      onChange={(e) => setLessonNote(e.target.value)}
+                      rows={2}
+                      className="w-full rounded-lg border border-border-subtle bg-bg-app px-3 py-2 text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-accent resize-none"
+                      placeholder="What will you do differently next time?"
+                    />
+                  </div>
+                </div>
+              )}
+
               {errorMsg && (
                 <p className="text-xs text-danger text-center">{errorMsg}</p>
               )}

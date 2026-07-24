@@ -1,8 +1,8 @@
 import { useEffect, useState, useMemo } from 'react';
-import { PhoneCall, XCircle, ArrowRight, PhoneOff, Trash2, Search, ArrowUpDown, ChevronLeft, ChevronRight, ExternalLink, MessageCircle } from 'lucide-react';
+import { PhoneCall, XCircle, ArrowRight, PhoneOff, Trash2, Search, ArrowUpDown, ChevronLeft, ChevronRight, ExternalLink, MessageCircle, Lightbulb } from 'lucide-react';
 import { PageWrapper } from '../components/layout/PageWrapper';
 import { useColdCallsStore } from '../store/coldCallsStore';
-import { ColdCall, CallOutcome } from '../types/coldCalls';
+import { ColdCall, CallOutcome, REJECTION_LABELS } from '../types/coldCalls';
 import { format, parseISO, subDays } from 'date-fns';
 import { getPhoneLink, getWhatsAppLink } from '../utils/phoneUtils';
 
@@ -176,6 +176,7 @@ export const CallLog = () => {
                   <span className="inline-flex items-center gap-1">Duration <SortIcon column="duration" /></span>
                 </th>
                 <th className="text-left p-4 font-medium hidden lg:table-cell">Notes</th>
+                <th className="text-left p-4 font-medium hidden xl:table-cell">Rejection</th>
                 <th className="text-right p-4 font-medium">Action</th>
               </tr>
             </thead>
@@ -208,6 +209,18 @@ export const CallLog = () => {
                     </td>
                     <td className="p-4 text-text-muted text-xs hidden lg:table-cell max-w-[250px] truncate">
                       {call.notes || '-'}
+                    </td>
+                    <td className="p-4 hidden xl:table-cell">
+                      {call.rejectionData ? (
+                        <div className="flex items-center gap-1">
+                          <Lightbulb size={11} className="text-yellow-500 shrink-0" />
+                          <span className="text-xs text-text-muted truncate max-w-[120px] block" title={REJECTION_LABELS[call.rejectionData.reasonType]}>
+                            {REJECTION_LABELS[call.rejectionData.reasonType]}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-text-muted">-</span>
+                      )}
                     </td>
                     <td className="p-4 text-right flex items-center justify-end gap-1">
                       {getPhoneLink(call.contactPhone) && (
