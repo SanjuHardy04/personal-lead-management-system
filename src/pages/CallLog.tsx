@@ -1,10 +1,11 @@
 import { useEffect, useState, useMemo } from 'react';
-import { PhoneCall, XCircle, ArrowRight, PhoneOff, Trash2, Search, ArrowUpDown, ChevronLeft, ChevronRight, ExternalLink, MessageCircle, Lightbulb } from 'lucide-react';
+import { PhoneCall, XCircle, ArrowRight, PhoneOff, Trash2, Search, ArrowUpDown, ChevronLeft, ChevronRight, ExternalLink, MessageCircle, Lightbulb, Pencil } from 'lucide-react';
 import { PageWrapper } from '../components/layout/PageWrapper';
 import { useColdCallsStore } from '../store/coldCallsStore';
 import { ColdCall, CallOutcome, REJECTION_LABELS } from '../types/coldCalls';
 import { format, parseISO, subDays } from 'date-fns';
 import { getPhoneLink, getWhatsAppLink } from '../utils/phoneUtils';
+import { LogCallModal } from '../components/coldCalls/LogCallModal';
 
 const outcomeConfig: Record<CallOutcome, { icon: typeof PhoneCall; color: string; label: string }> = {
   connected: { icon: PhoneCall, color: 'text-green-500', label: 'Connected' },
@@ -43,6 +44,7 @@ const DateFilterBtn = ({ days, current, label, onClick }: { days: number | null;
 export const CallLog = () => {
   const { calls, subscribe, unsubscribe, deleteCall, loading } = useColdCallsStore();
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [editingCall, setEditingCall] = useState<ColdCall | null>(null);
   const [search, setSearch] = useState('');
   const [filterOutcome, setFilterOutcome] = useState<CallOutcome | 'all'>('all');
   const [dateRange, setDateRange] = useState<number | null>(null);
@@ -234,6 +236,13 @@ export const CallLog = () => {
                           <ExternalLink size={14} />
                         </a>
                       )}
+                      <button
+                        onClick={() => setEditingCall(call)}
+                        className="p-1.5 text-text-muted hover:text-accent transition-colors"
+                        title="Edit call"
+                      >
+                        <Pencil size={14} />
+                      </button>
                       {getWhatsAppLink(call.contactPhone) && (
                         <a
                           href={getWhatsAppLink(call.contactPhone)!}
@@ -281,6 +290,12 @@ export const CallLog = () => {
           </div>
         </div>
       </div>
+
+      <LogCallModal
+        open={!!editingCall}
+        onClose={() => setEditingCall(null)}
+        editCall={editingCall ?? undefined}
+      />
     </PageWrapper>
   );
 };
