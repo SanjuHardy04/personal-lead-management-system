@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   LayoutDashboard, Users, Columns, FolderOpen, Calendar,
   IndianRupee, BarChart2, MapPin, Share2, 
-  Clock, Archive, Bell, Settings, ChevronLeft, ChevronRight, LogOut, Zap, Phone, PhoneCall
+  Clock, Archive, Bell, Settings, ChevronLeft, ChevronRight, LogOut, Zap, Phone, PhoneCall, ThumbsDown
 } from 'lucide-react';
 import { useUIStore } from '../../store/uiStore';
 import { useAlerts } from '../../hooks/useAlerts';
@@ -16,7 +16,7 @@ import { useSettingsStore } from '../../store/settingsStore';
 const iconMap: Record<string, any> = {
   LayoutDashboard, Users, Columns, FolderOpen, Calendar,
   IndianRupee, BarChart2, MapPin, Share2, 
-  Clock, Archive, Bell, Settings, Zap, Phone, PhoneCall
+  Clock, Archive, Bell, Settings, Zap, Phone, PhoneCall, ThumbsDown
 };
 
 export const Sidebar: React.FC = () => {
