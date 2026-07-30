@@ -621,7 +621,7 @@ export const PortalPage: React.FC = () => {
         </motion.div>
 
         {/* ── Activity Feed ── */}
-        {(lead.showActivityFeed !== false) && lead.activityFeed && lead.activityFeed.length > 0 && (
+        {(lead.showActivityFeed !== false) && Array.isArray(lead.activityFeed) && lead.activityFeed.length > 0 && (
           <motion.div {...fadeUp(0.25)} className="rounded-3xl bg-white/[0.02] border border-white/10 p-5 space-y-4">
             <div className="flex items-center gap-2">
               <motion.div className="w-2 h-2 bg-emerald-400 rounded-full"
@@ -774,13 +774,13 @@ export const PortalPage: React.FC = () => {
         <ErrorBoundary componentName="Document Vault">
           <motion.div {...fadeUp(0.3)}>
             <ClientDocumentVault 
-              documents={(lead.documents || []).filter((d: any) => {
-                const isVisible = d.name && (d.showInPortal !== false);
+              documents={(Array.isArray(lead.documents) ? lead.documents : []).filter((d: any) => {
+                const isVisible = d && d.name && (d.showInPortal !== false);
                 return isVisible;
               })}
               accentColor={accentColor}
-              leadId={lead.id}
-              activities={(lead as any).documentActivity || []}
+              leadId={lead.id || ''}
+              activities={Array.isArray((lead as any).documentActivity) ? (lead as any).documentActivity : []}
             />
           </motion.div>
         </ErrorBoundary>
@@ -790,7 +790,7 @@ export const PortalPage: React.FC = () => {
           <motion.div {...fadeUp(0.35)}>
             <ReferralSection 
               clinicName={safeClinic} 
-              referralCode={lead.id.slice(-6).toUpperCase()} 
+              referralCode={(typeof lead.id === 'string' ? lead.id : String(lead.id || '')).slice(-6).toUpperCase()} 
               accentColor={accentColor} 
             />
           </motion.div>
