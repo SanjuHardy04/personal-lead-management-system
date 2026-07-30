@@ -44,8 +44,8 @@ export const StrategicPortfolio: React.FC<{ accentColor: string }> = ({ accentCo
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-40 group-hover:opacity-60" 
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-4 flex flex-col justify-end">
-               <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">{item.category}</p>
-               <h4 className="text-xs font-bold text-white mt-1">{item.title}</h4>
+               <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">{typeof item.category === 'string' ? item.category : String(item.category || '')}</p>
+               <h4 className="text-xs font-bold text-white mt-1">{typeof item.title === 'string' ? item.title : String(item.title || '')}</h4>
             </div>
             <div className="absolute top-3 right-3 p-1.5 rounded-lg bg-black/40 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity">
                <ExternalLink size={12} className="text-white" />
@@ -56,3 +56,6 @@ export const StrategicPortfolio: React.FC<{ accentColor: string }> = ({ accentCo
     </div>
   );
 };
+
+export default StrategicPortfolio;
+

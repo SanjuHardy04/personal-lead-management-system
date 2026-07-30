@@ -414,7 +414,7 @@ export const PortalPage: React.FC = () => {
               <div className="space-y-2">
                 <h2 className="text-2xl font-black text-white uppercase tracking-tighter">Your Elite Dashboard is Ready</h2>
                 <p className="text-sm text-white/40 leading-relaxed">
-                  Welcome{lead.doctorName ? `, Dr. ${lead.doctorName}` : ''}. We've built this private portal to give you 100% transparency on your growth journey.
+                  Welcome{typeof lead.doctorName === 'string' && lead.doctorName ? `, Dr. ${lead.doctorName}` : ''}. We've built this private portal to give you 100% transparency on your growth journey.
                   View stats, download assets, and track our progress live.
                 </p>
               </div>
@@ -423,7 +423,7 @@ export const PortalPage: React.FC = () => {
 setShowOnboarding(false);
                     if (!db) return;
                     await updateDoc(doc(db!, 'leads', leadIdRef.current!), { onboardingCompleted: true });
-                    await updateDoc(doc(db!, 'public_portals', token!), { onboardingCompleted: true });
+                    await updateDoc(doc(doc(db!, 'public_portals', token!), 'public_portals', token!), { onboardingCompleted: true }).catch(() => {});
                 }}
                 className="w-full h-14 rounded-2xl font-black uppercase tracking-widest text-white shadow-xl"
                 style={{ backgroundColor: accentColor }}
@@ -501,9 +501,9 @@ setShowOnboarding(false);
                 {lead.portalVideoUrl && (
                   <div className="aspect-video w-full bg-black/40">
                     <iframe 
-                      src={lead.portalVideoUrl.includes('youtube.com') 
+                      src={typeof lead.portalVideoUrl === 'string' && lead.portalVideoUrl.includes('youtube.com') 
                         ? lead.portalVideoUrl.replace('watch?v=', 'embed/') 
-                        : lead.portalVideoUrl}
+                        : String(lead.portalVideoUrl || '')}
                       className="w-full h-full border-0"
                       allowFullScreen
                     />
@@ -514,7 +514,7 @@ setShowOnboarding(false);
                     <div className="w-10 h-10 rounded-xl bg-violet-600 flex items-center justify-center font-black text-white shrink-0 shadow-lg shadow-violet-500/20">S</div>
                     <div>
                       <p className="text-[10px] font-black text-violet-400 uppercase tracking-widest mb-1">Founder's Personal Message</p>
-                      <p className="text-sm text-white/80 leading-relaxed italic">"{lead.portalPersonalNote}"</p>
+                      <p className="text-sm text-white/80 leading-relaxed italic">"{typeof lead.portalPersonalNote === 'string' ? lead.portalPersonalNote : (typeof lead.portalPersonalNote === 'object' && lead.portalPersonalNote !== null ? JSON.stringify(lead.portalPersonalNote) : String(lead.portalPersonalNote || ''))}"</p>
                     </div>
                   </div>
                 )}
@@ -522,6 +522,7 @@ setShowOnboarding(false);
             )}
           </ErrorBoundary>
         </motion.div>
+
 
         {/* ── Animated Status Banner ── */}
         <motion.div {...fadeUp(0.1)}
@@ -569,7 +570,7 @@ setShowOnboarding(false);
               <p className="font-bold text-amber-300">Your Approval Needed</p>
             </div>
             <p className="text-sm text-white/70 leading-relaxed">
-              The <strong className="text-white">{activeMilestone.label}</strong> phase is complete. Please review and approve so we can move forward.
+              The <strong className="text-white">{typeof activeMilestone.label === 'string' ? activeMilestone.label : String(activeMilestone.label || '')}</strong> phase is complete. Please review and approve so we can move forward.
             </p>
             <button
               onClick={() => approveMilestone(activeMilestone.id)}
@@ -601,7 +602,7 @@ setShowOnboarding(false);
               </div>
               <div className="flex-1 min-w-0">
                 <p className={`text-sm font-bold truncate ${m.status === 'active' ? 'text-white' : m.status === 'done' ? 'text-white/60' : 'text-white/25'}`}>
-                  {m.label}
+                  {typeof m.label === 'string' ? m.label : String(m.label || '')}
                 </p>
                 {m.date && m.status !== 'pending' && (
                   <p className="text-[10px] text-white/20 mt-1">{new Date(m.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
@@ -638,8 +639,8 @@ setShowOnboarding(false);
                     {typeof entry.icon === 'string' ? entry.icon : <Activity size={14} className="text-white/30" />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-white/90">{entry.title}</p>
-                    <p className="text-xs text-white/40 mt-0.5">{entry.description}</p>
+                    <p className="text-sm font-bold text-white/90">{typeof entry.title === 'string' ? entry.title : (typeof entry.title === 'object' && entry.title !== null ? JSON.stringify(entry.title) : String(entry.title || ''))}</p>
+                    <p className="text-xs text-white/40 mt-0.5">{typeof entry.description === 'string' ? entry.description : (typeof entry.description === 'object' && entry.description !== null ? JSON.stringify(entry.description) : String(entry.description || ''))}</p>
                     <p className="text-[10px] text-white/20 mt-1">
                       {new Date(entry.timestamp).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                     </p>
@@ -718,7 +719,7 @@ setShowOnboarding(false);
         {/* ── Satisfaction Rating ── */}
         {ratingPhase && !ratingSubmitted && (
           <motion.div {...fadeUp(0.3)} className="rounded-3xl bg-white/[0.02] border border-white/10 p-5 space-y-4 text-center">
-            <p className="text-sm font-bold text-white/70">How was the <span className="text-white">{ratingPhase}</span>?</p>
+            <p className="text-sm font-bold text-white/70">How was the <span className="text-white">{typeof ratingPhase === 'string' ? ratingPhase : String(ratingPhase || '')}</span>?</p>
             <div className="flex justify-center gap-4">
               {emojiRatings.map((emoji, i) => (
                 <motion.button key={i} whileHover={{ scale: 1.3 }} whileTap={{ scale: 0.9 }}
@@ -824,3 +825,6 @@ setShowOnboarding(false);
     </div>
   );
 };
+
+export default PortalPage;
+

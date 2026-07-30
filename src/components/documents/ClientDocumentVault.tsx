@@ -215,7 +215,7 @@ export const ClientDocumentVault: React.FC<ClientDocumentVaultProps> = ({
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-white truncate">{doc.name}</p>
+                  <p className="text-sm font-bold text-white truncate">{typeof doc.name === 'string' ? doc.name : (typeof doc.name === 'object' && doc.name !== null ? JSON.stringify(doc.name) : String(doc.name || ''))}</p>
                   <div className="flex items-center gap-2 mt-1">
                     <span 
                       className="px-2 py-0.5 rounded text-[10px] font-bold uppercase"
@@ -224,7 +224,7 @@ export const ClientDocumentVault: React.FC<ClientDocumentVaultProps> = ({
                         color: accentColor 
                       }}
                     >
-                      {getCategoryLabel(doc.documentType || doc.type)}
+                      {getCategoryLabel(typeof doc.documentType === 'string' ? doc.documentType : (typeof doc.type === 'string' ? doc.type : ''))}
                     </span>
                     <span className="text-[10px] text-gray-500 flex items-center gap-1">
                       <Clock size={10} />
@@ -282,7 +282,7 @@ export const ClientDocumentVault: React.FC<ClientDocumentVaultProps> = ({
                 />
                 <span className="flex-1">
                   You {activity.action === 'downloaded' ? 'downloaded' : 'viewed'}{' '}
-                  <span className="text-gray-300">{activity.documentName}</span>
+                  <span className="text-gray-300">{typeof activity.documentName === 'string' ? activity.documentName : String(activity.documentName || '')}</span>
                 </span>
                 <span className="text-gray-500">{getTimeAgo(activity.timestamp)}</span>
               </div>
@@ -309,7 +309,8 @@ export const ClientDocumentVault: React.FC<ClientDocumentVaultProps> = ({
               onClick={(e) => e.stopPropagation()}
             >
               <div className="p-4 border-b border-white/10 flex items-center justify-between">
-                <h3 className="font-bold text-white">{previewDoc.name}</h3>
+                <h3 className="font-bold text-white">{typeof previewDoc.name === 'string' ? previewDoc.name : String(previewDoc.name || '')}</h3>
+
                 <button
                   onClick={() => setPreviewDoc(null)}
                   className="p-2 hover:bg-white/10 rounded-lg transition-colors"

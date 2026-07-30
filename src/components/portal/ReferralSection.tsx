@@ -44,7 +44,7 @@ export const ReferralSection: React.FC<ReferralSectionProps> = ({ clinicName, re
               Refer a Doctor Friend & <span style={{ color: accentColor }}>Get 1 Month Free</span> Maintenance
             </h4>
             <p className="text-[11px] font-medium text-white/40 leading-relaxed max-w-sm">
-              Happy with your results? Share the masterpiece experience with your peers in {clinicName.split(' ')[0]}. 
+              Happy with your results? Share the masterpiece experience with your peers in {typeof clinicName === 'string' ? clinicName.split(' ')[0] : ''}. 
               When they sign up using your link, you both receive exclusive portal upgrades.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
@@ -52,7 +52,7 @@ export const ReferralSection: React.FC<ReferralSectionProps> = ({ clinicName, re
                 onClick={copyReferralLink}
                 className="h-11 px-6 text-xs font-black uppercase tracking-widest bg-white/5 border-white/10 hover:bg-white/10"
               >
-                <Copy size={16} className="mr-2" /> {referralCode ? `Code: ${referralCode}` : 'Copy Link'}
+                <Copy size={16} className="mr-2" /> {typeof referralCode === 'string' && referralCode ? `Code: ${referralCode}` : 'Copy Link'}
               </Button>
               <Button 
                 style={{ backgroundColor: accentColor }}
@@ -80,3 +80,6 @@ export const ReferralSection: React.FC<ReferralSectionProps> = ({ clinicName, re
     </div>
   );
 };
+
+export default ReferralSection;
+

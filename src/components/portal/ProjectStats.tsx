@@ -42,8 +42,10 @@ export const ProjectStats: React.FC<ProjectStatsProps> = ({ lead, accentColor })
               <span className="p-1.5 rounded-lg bg-white/5" style={{ color: m.color }}>{m.icon}</span>
               <TrendingUp size={12} className="opacity-0 group-hover:opacity-100" />
             </div>
-            <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">{m.label}</p>
-            <p className="text-lg font-black text-white mt-1 leading-none">{m.value}</p>
+            <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">{typeof m.label === 'string' ? m.label : String(m.label || '')}</p>
+            <p className="text-lg font-black text-white mt-1 leading-none">
+              {typeof m.value === 'string' || typeof m.value === 'number' ? m.value : (typeof m.value === 'object' && m.value !== null ? JSON.stringify(m.value) : String(m.value || ''))}
+            </p>
           </div>
         ))}
       </div>
@@ -61,3 +63,6 @@ export const ProjectStats: React.FC<ProjectStatsProps> = ({ lead, accentColor })
     </div>
   );
 };
+
+export default ProjectStats;
+
