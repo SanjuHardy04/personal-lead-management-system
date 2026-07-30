@@ -698,19 +698,22 @@ export const PortalPage: React.FC = () => {
                 )}
                 
                 {/* ── Intelligent 50/50 QR Code ── */}
-                {qrValue && lead.showPendingBalance !== false && (
-                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                    className="mt-6 p-6 rounded-3xl border-2 border-emerald-500/30 bg-emerald-500/5 flex flex-col items-center justify-center text-center space-y-4">
-                    <p className="font-black text-emerald-400 text-lg">{paymentTitle}</p>
-                    <div className="p-3 bg-white rounded-2xl shadow-xl shadow-emerald-500/20">
-                      <QRCode value={qrValue} size={160} level="H" />
-                    </div>
-                    <p className="text-xs text-white/60 leading-relaxed font-medium">
-                      Scan with Google Pay, PhonePe, or Paytm.<br/>
-                      <span className="text-white/40 font-normal">Amount ({formatCurrency(paymentAmount)}) is auto-filled.</span>
-                    </p>
-                  </motion.div>
-                )}
+                {qrValue && lead.showPendingBalance !== false && (() => {
+                  const SafeQRCode: any = (QRCode as any)?.default || QRCode;
+                  return (
+                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                      className="mt-6 p-6 rounded-3xl border-2 border-emerald-500/30 bg-emerald-500/5 flex flex-col items-center justify-center text-center space-y-4">
+                      <p className="font-black text-emerald-400 text-lg">{paymentTitle}</p>
+                      <div className="p-3 bg-white rounded-2xl shadow-xl shadow-emerald-500/20">
+                        <SafeQRCode value={qrValue} size={160} level="H" />
+                      </div>
+                      <p className="text-xs text-white/60 leading-relaxed font-medium">
+                        Scan with Google Pay, PhonePe, or Paytm.<br/>
+                        <span className="text-white/40 font-normal">Amount ({formatCurrency(paymentAmount)}) is auto-filled.</span>
+                      </p>
+                    </motion.div>
+                  );
+                })()}
               </div>
             )}
           </motion.div>

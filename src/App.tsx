@@ -92,6 +92,7 @@ const AppContent = () => {
       <Routes>
         <Route path="/login" element={<Navigate to="/" replace />} />
         <Route path="/book" element={<BookingPage />} />
+        <Route path="/portal/:token" element={<PortalPage />} />
         <Route element={<AppShell />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/leads" element={<Leads />} />
