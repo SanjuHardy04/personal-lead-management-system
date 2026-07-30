@@ -420,10 +420,10 @@ export const PortalPage: React.FC = () => {
               </div>
               <Button 
                 onClick={async () => {
-setShowOnboarding(false);
+                    setShowOnboarding(false);
                     if (!db) return;
-                    await updateDoc(doc(db!, 'leads', leadIdRef.current!), { onboardingCompleted: true });
-                    await updateDoc(doc(doc(db!, 'public_portals', token!), 'public_portals', token!), { onboardingCompleted: true }).catch(() => {});
+                    await updateDoc(doc(db!, 'leads', leadIdRef.current!), { onboardingCompleted: true }).catch(() => {});
+                    await updateDoc(doc(db!, 'public_portals', token!), { onboardingCompleted: true }).catch(() => {});
                 }}
                 className="w-full h-14 rounded-2xl font-black uppercase tracking-widest text-white shadow-xl"
                 style={{ backgroundColor: accentColor }}
