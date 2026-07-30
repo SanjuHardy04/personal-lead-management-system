@@ -13,7 +13,7 @@ import {
   ShieldCheck, CheckCircle2, Clock, Calendar,
   Phone, MessageSquare,
   IndianRupee, Zap, Star, FileText, Image, Download,
-  Lock, Users, Heart, AlertCircle, X, Sparkles
+  Lock, Users, Heart, AlertCircle, X, Sparkles, Activity
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -133,10 +133,10 @@ export const PortalPage: React.FC = () => {
 
   // ─── Real-time Firestore listener ──────────────────────────────────────────
   useEffect(() => {
-    if (!token) return;
+    if (!token || !db) return;
 
     // Strict security: Fetch ONLY from the safe public_portals collection
-    const portalRef = doc(db, 'public_portals', token);
+    const portalRef = doc(db!, 'public_portals', token);
     
     const unsubscribe = onSnapshot(portalRef, (snap) => {
       if (snap.exists() && snap.data().portalEnabled) {
@@ -223,8 +223,9 @@ export const PortalPage: React.FC = () => {
           portalLastSeen: new Date().toISOString(),
         };
         // Update both the secure internal lead (blindly) and the public replica
-        updateDoc(doc(db, 'leads', leadIdRef.current), updateData).catch(() => {});
-        updateDoc(doc(db, 'public_portals', token), updateData).catch(() => {});
+        if (!db) return;
+        updateDoc(doc(db!, 'leads', leadIdRef.current), updateData).catch(() => {});
+        updateDoc(doc(db!, 'public_portals', token), updateData).catch(() => {});
       }
     };
   }, [token]);
@@ -249,8 +250,9 @@ export const PortalPage: React.FC = () => {
       timestamp: new Date().toISOString(),
     };
     const updateData = { satisfactionRatings: arrayUnion(newRating) };
-    await updateDoc(doc(db, 'leads', leadIdRef.current), updateData).catch(() => {});
-    await updateDoc(doc(db, 'public_portals', token), updateData).catch(() => {});
+    if (!db) return;
+    await updateDoc(doc(db!, 'leads', leadIdRef.current), updateData).catch(() => {});
+    await updateDoc(doc(db!, 'public_portals', token), updateData).catch(() => {});
   };
 
   // ─── Approve milestone ─────────────────────────────────────────────────────
@@ -262,8 +264,9 @@ export const PortalPage: React.FC = () => {
         : m
     );
     const updateData = { milestones: updated };
-    await updateDoc(doc(db, 'leads', leadIdRef.current), updateData).catch(() => {});
-    await updateDoc(doc(db, 'public_portals', token), updateData).catch(() => {});
+    if (!db) return;
+    await updateDoc(doc(db!, 'leads', leadIdRef.current), updateData).catch(() => {});
+    await updateDoc(doc(db!, 'public_portals', token), updateData).catch(() => {});
   };
 
   // ─── Loading State ─────────────────────────────────────────────────────────
@@ -288,7 +291,7 @@ export const PortalPage: React.FC = () => {
             transition={{ duration: 2, repeat: Infinity }}
           />
         </div>
-      </div>
+    </div>
     );
   }
 
@@ -417,9 +420,10 @@ export const PortalPage: React.FC = () => {
               </div>
               <Button 
                 onClick={async () => {
-                   setShowOnboarding(false);
-                   await updateDoc(doc(db, 'leads', leadIdRef.current!), { onboardingCompleted: true });
-                   await updateDoc(doc(db, 'public_portals', token!), { onboardingCompleted: true });
+setShowOnboarding(false);
+                    if (!db) return;
+                    await updateDoc(doc(db!, 'leads', leadIdRef.current!), { onboardingCompleted: true });
+                    await updateDoc(doc(db!, 'public_portals', token!), { onboardingCompleted: true });
                 }}
                 className="w-full h-14 rounded-2xl font-black uppercase tracking-widest text-white shadow-xl"
                 style={{ backgroundColor: accentColor }}
@@ -468,7 +472,8 @@ export const PortalPage: React.FC = () => {
         )}
       </AnimatePresence>
 
-      <div className="max-w-2xl mx-auto px-4 py-8 pt-16 space-y-5 pb-16">
+      <ErrorBoundary componentName="Portal Main Dashboard">
+        <div className="max-w-2xl mx-auto px-4 py-8 pt-16 space-y-5 pb-16">
 
         {/* ── Welcome Header ── */}
         <motion.div {...fadeUp(0)} className="space-y-5">
@@ -630,7 +635,7 @@ export const PortalPage: React.FC = () => {
                   className="flex items-start gap-3 py-2"
                 >
                   <div className="w-7 h-7 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center text-sm shrink-0">
-                    {entry.icon}
+                    {typeof entry.icon === 'string' ? entry.icon : <Activity size={14} className="text-white/30" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-bold text-white/90">{entry.title}</p>
@@ -815,6 +820,7 @@ export const PortalPage: React.FC = () => {
         </motion.div>
 
       </div>
+        </ErrorBoundary>
     </div>
   );
 };

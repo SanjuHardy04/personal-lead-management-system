@@ -1,0 +1,1 @@
+| 2026-07-30 | 30min | Debug-Fix | PortalPage React Error #130, db TS errors, icon safety, ErrorBoundary | Added db! assertions, safe icon fallback, sanitized extractSafePortalData, wrapped content in ErrorBoundary | Pass | Build clean, zero TS errors |

@@ -176,7 +176,12 @@ export function extractSafePortalData(lead: any, globalUpiId: string = '') {
     showPendingBalance: lead.showPendingBalance !== false,
     showDeadline:       lead.showDeadline       !== false,
     showActivityFeed:   lead.showActivityFeed   !== false,
-    activityFeed: Array.isArray(lead.activityFeed) ? lead.activityFeed : [],
+    activityFeed: Array.isArray(lead.activityFeed) 
+      ? lead.activityFeed.map((entry: any) => ({
+          ...entry,
+          icon: typeof entry.icon === 'string' ? entry.icon : '',
+        }))
+      : [],
     milestones:   Array.isArray(lead.milestones)   ? lead.milestones   : [],
     documents,
     dealValue:  typeof lead.dealValue  === 'number' ? lead.dealValue  : 0,
